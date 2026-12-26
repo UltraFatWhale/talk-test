@@ -1,0 +1,1376 @@
+<!DOCTYPE html>
+<html lang="en" data-only="talk-test">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Talk test</title>
+<style>
+  :root { --bg:#14161a; --panel:#1d2026; --line:#2c3038; --text:#e6e8eb; --muted:#9aa1ab; --accent:#6aa9ff; --good:#5cc98a; --bad:#e8756b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--text); }
+  header { display:flex; flex-wrap:wrap; align-items:center; gap:16px; padding:14px 22px; border-bottom:1px solid var(--line); }
+  header h1 { font-size:18px; margin:0; font-weight:600; }
+  nav button { background:none; border:none; color:var(--muted); font:inherit; padding:6px 10px; cursor:pointer; border-radius:6px; }
+  nav button.on { color:var(--text); background:var(--panel); }
+  main { max-width:980px; margin:0 auto; padding:22px; }
+  section.tab { display:none; } section.tab.on { display:block; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:18px; margin-bottom:16px; }
+  .card h2 { font-size:16px; margin:0 0 12px; }
+  .row { display:flex; flex-wrap:wrap; gap:14px; align-items:center; margin-bottom:10px; }
+  label { color:var(--muted); font-size:13px; }
+  select, input[type=text], input[type=number], textarea { background:#111317; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:7px 9px; font:inherit; }
+  select, .row > label { max-width:100%; } #summary, #sessions, #qResults, #mtResults { overflow-x:auto; }
+  input[type=range] { width:180px; }
+  button.btn { background:var(--accent); color:#0b1220; border:none; border-radius:8px; padding:9px 16px; font:inherit; font-weight:600; cursor:pointer; }
+  button.btn.ghost { background:none; color:var(--text); border:1px solid var(--line); }
+  button.btn.warn { background:var(--bad); }
+  button.btn:disabled { opacity:.4; cursor:default; }
+  .big { font-size:64px; font-variant-numeric:tabular-nums; font-weight:300; letter-spacing:1px; }
+  .muted { color:var(--muted); } .small { font-size:13px; }
+  .checks { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:4px 14px; }
+  .checks label { color:var(--text); font-size:14px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:500; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:99px; font-size:12px; border:1px solid var(--line); }
+  .g-strong { color:var(--good); border-color:var(--good); } .g-mixed { color:#e3c26b; border-color:#e3c26b; } .g-weak { color:var(--bad); border-color:var(--bad); }
+  .scale { display:flex; gap:6px; } .scale button { width:36px; height:36px; border-radius:8px; border:1px solid var(--line); background:#111317; color:var(--text); cursor:pointer; font:inherit; }
+  .scale button.sel { background:var(--accent); color:#0b1220; }
+  #overlay { position:fixed; inset:0; display:none; z-index:50; align-items:center; justify-content:center; flex-direction:column; cursor:pointer; }
+  #overlay .t { font-size:28px; opacity:.35; color:#000; font-variant-numeric:tabular-nums; }
+  #pvt { position:fixed; inset:0; background:#000; display:none; z-index:60; align-items:center; justify-content:center; flex-direction:column; color:#fff; user-select:none; }
+  #pvt .stim { font-size:72px; color:#ffcf4a; font-variant-numeric:tabular-nums; min-height:90px; }
+  #qt { position:fixed; inset:0; background:#000; display:none; z-index:60; align-items:center; justify-content:center; flex-direction:column; color:#fff; user-select:none; touch-action:manipulation; }
+  #qtBar { position:absolute; top:0; left:0; height:3px; width:0; background:#3a4356; }
+  #qtMsg { font-size:18px; text-align:center; max-width:560px; padding:0 20px; } #qtNum { font-size:120px; line-height:150px; height:150px; font-variant-numeric:tabular-nums; }
+  #qtNum.no { color:var(--bad); }
+  #qtHint { position:absolute; bottom:12vh; width:min(560px,90vw); display:flex; justify-content:space-between; color:#8b93a0; font-size:18px; }
+  #mt { position:fixed; inset:0; background:#000; display:none; z-index:60; align-items:center; justify-content:center; flex-direction:column; color:#fff; user-select:none; touch-action:manipulation; }
+  #mtBar { position:absolute; top:0; left:0; height:3px; width:0; background:#3a4356; } #mtMsg { font-size:18px; text-align:center; max-width:580px; padding:0 20px; }
+  #mtNum { font-size:120px; line-height:150px; height:150px; font-variant-numeric:tabular-nums; } #mtIn { display:none; flex-direction:column; align-items:center; }
+  #mtSlots { display:flex; gap:min(8px,1vw); } #mtSlots i { width:min(44px,9vw); height:54px; border-bottom:2px solid #3a4356; font-style:normal; font-size:34px; text-align:center; font-variant-numeric:tabular-nums; }
+  #mtPad { display:grid; grid-template-columns:repeat(3,84px); gap:10px; margin-top:28px; } #mtPad button { height:58px; border-radius:10px; border:1px solid #3a4356; background:#14161a; color:#fff; font:inherit; font-size:24px; cursor:pointer; } #mtPad button.w { font-size:15px; color:#8b93a0; }
+  #mtStop { position:absolute; top:16px; right:16px; padding:6px 16px; border-radius:8px; border:1px solid #3a4356; background:none; color:#8b93a0; font:inherit; font-size:14px; cursor:pointer; }
+  #mtVoice { display:none; margin-top:26px; padding:10px 20px; border-radius:10px; border:1px solid #3a4356; background:#14161a; color:#fff; font:inherit; font-size:15px; cursor:pointer; }
+  .range { position:relative; width:min(260px,45vw); height:26px; } .range i { position:absolute; display:block; }
+  .range .axis { left:0; right:0; top:12px; height:1px; background:var(--line); } .range .zero { left:50%; top:3px; height:19px; width:1px; background:var(--muted); }
+  .range .iv { top:9px; height:7px; border-radius:4px; background:var(--accent); opacity:.55; } .range .pt { top:6px; width:3px; height:13px; margin-left:-1px; background:var(--text); }
+  .bars { display:grid; grid-template-columns:auto minmax(80px,320px) auto; gap:8px 14px; align-items:center; max-width:640px; margin:14px 0; } .bars span { color:var(--muted); font-size:13px; } .bars b { font-weight:500; }
+  .bars div { height:10px; border-radius:5px; background:#111317; overflow:hidden; } .bars i { display:block; height:100%; width:0; transition:width .8s; }
+  .guide { display:grid; grid-template-columns:auto 1fr; gap:8px 14px; align-items:center; } .guide button { text-align:left; }
+  @media (max-width:560px) { .guide { grid-template-columns:1fr; gap:4px; } .guide span { margin-bottom:10px; } }
+  .research h3 { font-size:15px; margin:18px 0 4px; }
+  .research p { margin:4px 0 8px; }
+  a { color:var(--accent); }
+  html[data-only] .own { display:none !important; } html:not([data-only]) .only { display:none; }
+  .only li { margin-bottom:8px; }
+</style>
+</head>
+<body>
+<header>
+  <h1 class="own">Focus Lab</h1><h1 class="only">Talk test</h1>
+  <span class="muted small own" style="flex:1;text-align:right">No sound works for everyone. This helps you find out what, if anything, works for you.</span>
+  <nav class="own">
+    <button data-tab="session" class="on">Session</button>
+    <button data-tab="results">Results</button>
+    <button data-tab="quick">Quick test</button>
+    <button data-tab="hide">Hide talk</button>
+    <button data-tab="research">Why these choices</button>
+  </nav>
+</header>
+
+<main>
+<!-- ============ SESSION ============ -->
+<section class="tab on" id="tab-session">
+  <div class="card" id="guide">
+    <h2>Where to start</h2>
+    <div class="guide">
+      <button class="btn ghost" data-go="hide">People are talking near me</button><span class="small muted">Hide the talk. Of everything in this app, that rests on the strongest evidence.</span>
+      <button class="btn ghost" data-go="quick">It is quiet, but my mind wanders</button><span class="small muted">Steady noise helps some people like that a little. A few sittings of the quick test show whether you are one of them.</span>
+      <button class="btn ghost" data-go="break">I am tired</button><span class="small muted">Take a break first: get up and move for five minutes. That is better supported than any sound.</span>
+      <button class="btn ghost" data-go="silence">I just want to work</button><span class="small muted">Then work without sound. For people who concentrate easily, noise costs a little more than it brings.</span>
+    </div>
+  </div>
+  <div class="card" id="setup">
+    <h2>Set up a session</h2>
+    <div class="row">
+      <label><input type="radio" name="mode" value="experiment" checked> Test what works for me (recommended: picks a sound at random each session, including no sound, so the comparison is fair)</label>
+    </div>
+    <div class="row">
+      <label><input type="radio" name="mode" value="manual"> Use one sound, or none</label>
+      <select id="manualCond"></select>
+    </div>
+    <div id="expBox">
+      <p class="small muted">Sounds to include in the test. Keep "No sound" in as the baseline. Test one or two sounds at a time: with 10 sessions each only a large effect can show, and small ones need 40 or more. The Quick test tab is a faster way to find a sound worth testing here.</p>
+      <div class="checks" id="condChecks"></div>
+    </div>
+    <div class="row" id="puRow" style="display:none;margin-top:18px"><label><input type="checkbox" id="puWear"> I am on headphones</label><button class="btn ghost" id="puCheck">Do the pulses reach me?</button><span class="small muted" id="puNote" style="flex:1;min-width:240px"></span></div>
+    <hr style="border:none;border-top:1px solid var(--line);margin:14px 0">
+    <div class="row">
+      <label>Focus block <input type="number" id="focusMin" min="1" max="180" value="25" style="width:70px"> min</label>
+      <label>Break <input type="number" id="breakMin" min="0" max="60" value="5" style="width:60px"> min</label>
+      <label>Volume <input type="range" id="vol" min="0" max="100" value="35"></label>
+      <button class="btn ghost" id="preview">Preview sound</button>
+    </div>
+    <div class="row">
+      <label>Screen light
+        <select id="light">
+          <option value="off">Off</option>
+          <option value="6500">Daylight white (6500 K)</option>
+          <option value="9000">Cool, blue-enriched (9000 K)</option>
+          <option value="4000">Neutral (4000 K)</option>
+          <option value="2700">Warm (2700 K, evenings)</option>
+          <option value="random">Randomize (for testing light too)</option>
+        </select>
+      </label>
+      <label>Brightness <input type="range" id="lightBri" min="20" max="100" value="100"></label>
+      <button class="btn ghost" id="lightTest">Show light now</button>
+    </div>
+    <div class="row">
+      <label>What are you working on? <input type="text" id="task" placeholder="e.g. writing report" style="width:220px"></label>
+      <label>Unit of output <input type="text" id="unit" placeholder="e.g. pages, tickets, words" style="width:180px"></label>
+    </div>
+    <div class="row">
+      <label><input type="checkbox" id="prePvt"> Reaction test before</label>
+      <label><input type="checkbox" id="postPvt" checked> Reaction test after</label>
+      <label>Test length
+        <select id="pvtLen"><option value="60">1 min</option><option value="180">3 min (more reliable)</option></select>
+      </label>
+    </div>
+    <div class="row"><button class="btn" id="start">Start focus block</button></div>
+  </div>
+
+  <div class="card" id="running" style="display:none">
+    <h2 id="runTitle">Focusing</h2>
+    <div class="big" id="clock">25:00</div>
+    <p class="muted" id="runCond"></p>
+    <p class="small muted" id="runHide"></p>
+    <div class="row">
+      <button class="btn ghost" id="distract">I got distracted (D)</button>
+      <span class="muted" id="distractCount">0 distractions</span>
+    </div>
+    <div class="row">
+      <button class="btn ghost" id="pause">Pause</button>
+      <button class="btn ghost" id="showLight">Full-screen light</button>
+      <button class="btn ghost" id="revealCond">Reveal sound</button>
+      <button class="btn warn" id="stop">End now</button>
+    </div>
+    <p class="small muted">Tap the distraction button (or press D) each time you notice your mind or hands wandering off task. It is one of the best day-to-day signals of focus.</p>
+  </div>
+
+  <div class="card" id="rate" style="display:none">
+    <h2>How did that go?</h2>
+    <p class="muted" id="rateCond"></p>
+    <div class="row"><span style="width:290px">How focused were you? (1 = scattered, 7 = locked in)</span><div class="scale" data-k="focus"></div></div>
+    <div class="row"><span style="width:290px">Did you lose track of time / feel absorbed? (flow)</span><div class="scale" data-k="flow"></div></div>
+    <div class="row"><span style="width:290px">How tired do you feel now? (1 = fresh, 7 = drained)</span><div class="scale" data-k="fatigue"></div></div>
+    <div class="row"><label>Output this block (<span id="unitLbl">units</span>) <input type="number" id="output" min="0" step="any" style="width:100px"></label></div>
+    <div class="row"><label>Notes <input type="text" id="notes" style="width:420px" placeholder="optional, e.g. coffee, poor sleep, noisy office"></label></div>
+    <div class="row"><button class="btn" id="save">Save session</button><button class="btn ghost" id="discard">Discard</button></div>
+  </div>
+
+  <div class="card" id="breakCard" style="display:none">
+    <h2>Break</h2>
+    <div class="big" id="breakClock">5:00</div>
+    <p class="muted">Get up, look at something far away, move a little. Short breaks reliably cut fatigue.</p>
+    <div class="row"><button class="btn" id="endBreak">Done, set up next block</button></div>
+  </div>
+</section>
+
+<!-- ============ RESULTS ============ -->
+<section class="tab" id="tab-results">
+  <div class="card">
+    <h2>Your comparison</h2>
+    <p class="small muted">Each sound is compared with no sound. For many people no sound wins, and that is a valid result. Verdicts are checked at 5, 10, 20 and 40 sessions of each, on one measure, and are strict enough that all of them together give a false alarm less than 1 time in 20.</p>
+    <div class="row"><label>What decides the result? <select id="mainMeasure"><option value="focus">Focus rating</option><option value="outRate">Output per hour</option><option value="dph">Distractions per hour</option><option value="rt">Reaction time after</option></select></label><span class="small muted">Choose before you start. Switching later to whichever looks best makes a lucky result look real.</span></div>
+    <div id="summary"></div>
+  </div>
+  <div class="card">
+    <h2>All sessions</h2>
+    <div class="row">
+      <button class="btn ghost" id="exportCsv">Export CSV</button>
+      <button class="btn ghost" id="exportJson">Backup (JSON)</button>
+      <label class="btn ghost" style="font-size:15px;font-weight:600;padding:9px 16px;border:1px solid var(--line);border-radius:8px;color:var(--text);cursor:pointer">Restore backup<input type="file" id="importJson" accept=".json" style="display:none"></label>
+      <button class="btn warn" id="clearAll">Delete all data</button>
+    </div>
+    <div id="sessions"></div>
+  </div>
+</section>
+
+<!-- ============ QUICK TEST ============ -->
+<section class="tab" id="tab-quick">
+  <div class="card">
+    <h2>Does a sound change how fast you think?</h2>
+    <p class="small muted">Sort numbers as fast as you can: odd to the left, even to the right. The sound switches on and off at random while you work, and the app compares your speed with it and without it. One sitting holds many comparisons, so it should need far fewer sessions than comparing whole work sessions. Two sounds are missing here: hiding talk has its own test in the Hide talk tab, and pulses seem to need about five minutes before they do anything, so test those in work sessions.</p>
+    <div class="row">
+      <label>Sound to test <select id="qA"></select></label>
+      <label>Compare with <select id="qB"></select></label>
+      <label id="qFileBox" style="display:none">Music file <input type="file" id="qFile" accept="audio/*"></label>
+    </div>
+    <div class="row">
+      <label>Volume <input type="range" id="qVol" min="0" max="100" value="35"></label>
+      <button class="btn ghost" id="qPreview">Play it</button>
+      <label>Length <select id="qLen"><option value="6">6 min</option><option value="12" selected>12 min</option><option value="18">18 min</option></select></label>
+    </div>
+    <div class="row"><button class="btn" id="qStart">Start</button><span class="small muted" id="qNote">Set the volume first, then leave it alone. Keep up your best steady pace the whole time, with the sound and without it.</span></div>
+  </div>
+  <div class="card">
+    <h2>What it shows so far</h2>
+    <div id="qResults"></div>
+    <p class="small muted">This measures quick, simple decisions, not the quality of your work. Use it to find a sound worth trying, then check that sound in real work sessions. It cannot hide the sound from you, so part of any difference can come from what you expect. Songs with words can do well here and still hurt reading and writing.</p>
+  </div>
+</section>
+
+<!-- ============ HIDE TALK ============ -->
+<section class="tab" id="tab-hide">
+  <div class="card own">
+    <h2>Hide nearby talk</h2>
+    <p class="small muted">Of all background sounds, talk you can follow has the clearest evidence for hurting work, above all when you have to keep words in mind. This listens for a voice nearby and plays just enough soft noise to blur the words. When the talk stops, the noise fades away. The sound from your microphone is used on the spot; nothing is recorded or sent anywhere.</p>
+    <div class="row"><button class="btn" id="htStart">Start</button><b id="htState">Off</b><label style="margin-left:auto"><input type="checkbox" id="htWear"> I am on headphones</label></div>
+    <p class="muted" id="htText" style="margin:6px 0"></p>
+    <div id="htLive" style="display:none">
+    <div class="bars" id="htBars" style="visibility:hidden">
+      <span>The talk without noise</span><div><i id="htB"></i></div><b id="htBw"></b>
+      <span>The talk now</span><div><i id="htN"></i></div><b id="htNw"></b>
+    </div>
+    <div class="row" id="htPhoneBox" style="display:none"><label>Noise in your headphones <input type="range" id="htPhones" min="-60" max="-20"></label></div>
+    <div class="row"><button class="btn ghost" id="htMore">I can still follow it</button><button class="btn ghost" id="htLess">More noise than I need</button><button class="btn ghost" id="htAgain">Test my speakers again</button></div>
+    <p class="small muted" id="htMicName" style="margin:4px 0"></p>
+    </div>
+    <div class="row"><label>Hide it with <select id="htSound"><option value="steady">steady noise</option><option value="water">running water</option></select></label><span class="small muted">Which works better is not settled. The memory test can compare them.</span></div>
+    <div class="row"><label>Loudest it may get <input type="range" id="htOver" min="3" max="21"></label><span class="small muted" id="htOverW"></span></div>
+    <p class="small muted">On loudspeakers it can hide talk from the next room or across the room. Talk right beside you is too loud for that at a comfortable level. Use headphones for it. It takes singing and most music for talk. Turn it off while you are on a call or listening to speech yourself.</p>
+  </div>
+  <div class="card">
+    <div class="only">
+      <h2>Do you remember more when talk is blurred?</h2>
+      <p>Talk that you can follow makes it harder to keep things in mind. This test finds out whether a soft noise over the talk helps. We do not know yet, so every result counts, whichever way it goes.</p>
+      <p>You need a quarter of an hour in a quiet room, and a computer with loudspeakers and a microphone. A laptop is fine. Please use Edge or Chrome, and no headphones.</p>
+      <div id="mtPhone" style="display:none"><p><b>This test needs a computer.</b> In a phone the microphone sits right beside the loudspeaker, so the test cannot tell how loud things are at your ears. Please open <span id="mtSame">the same file</span> on a computer.</p><p><button class="btn" id="mtSend" style="display:none">Send me the link</button></p></div>
+      <ol id="mtHow">
+        <li>Set your loudspeakers as loud as you would for a video, and leave them there.</li>
+        <li>Type a name or a nickname and press Start. When the browser asks for the microphone, allow it.</li>
+        <li>A soft noise shows the test how your loudspeakers sound. Then the computer reads sentences aloud. They mean nothing, and you do not have to listen.</li>
+        <li>Rows of digits appear, one digit at a time. When a row is over, type it in the same order. The noise comes and goes. Ignore both the voice and the noise.</li>
+        <li>After 12 minutes, press "Copy the result" and paste it into a message to the person who asked you.</li>
+      </ol>
+    </div>
+    <h2 class="own">Does it help you?</h2>
+    <p class="small muted own">Put on a TV, a radio or a podcast with people talking, about as loud as you would hear it from the next room. Without one, the computer can read aloud. Then remember short rows of digits while the hiding noise comes and goes at random. The app compares how many digits you keep with the noise and without it. Once you know that it helps, you can also compare the two ways to hide talk.</p>
+    <div class="row own"><label>Compare <select id="mtVs"><option value="steady none">steady noise with no noise</option><option value="water none">running water with no water</option><option value="water steady">running water with steady noise</option></select></label><span class="small muted" id="mtVsW"></span></div>
+    <div class="row"><button class="btn" id="mtStart">Start the memory test</button><label>Who takes it <input type="text" id="mtWho" size="12" maxlength="30" placeholder="Me"></label><label class="own">Length <select id="mtLen"><option value="6">6 min</option><option value="12" selected>12 min</option><option value="18">18 min</option></select></label><span class="small muted" id="mtNote"></span></div>
+    <p class="small muted only" id="mtSmall">The sound from your microphone is used on the spot. Nothing is recorded or sent anywhere. The result holds the name you typed, the date, how many digits you got right, and how well the talk could be followed.</p>
+    <div id="mtResults"></div>
+    <p class="small muted own">Several people settle it faster than one, also on different computers. Send them this link: <a href="https://ultrafatwhale.github.io/talk-test/" target="_blank">ultrafatwhale.github.io/talk-test</a>. It shows only this test, and it needs a computer. Everybody sends you their result as a line of text or as a file, and you add it here.</p>
+    <div class="row"><button class="btn only" id="mtCopy">Copy the result</button><button class="btn ghost" id="mtFile">Save the results</button><label class="btn ghost own" style="font-size:15px;font-weight:600;padding:9px 16px;border:1px solid var(--line);border-radius:8px;color:var(--text);cursor:pointer">Add other people's results<input type="file" id="mtAdd" accept=".json" multiple style="display:none"></label></div>
+    <textarea id="mtLine" class="only" readonly rows="5" style="width:100%;margin-top:10px"></textarea>
+    <textarea id="mtPaste" class="own" rows="1" style="width:100%;margin-top:10px" placeholder="Or paste the messages here that they sent you"></textarea>
+  </div>
+  <div class="card own">
+    <h2>If your microphone is not where your ears are</h2>
+    <p class="small muted">The noise has to be right at your ears. A microphone that stands close to the loudspeakers, as in most laptops, hears more of it than you do. The app works out roughly how much more from the echoes in your room, and plays that much louder. If words still get through, press "I can still follow it". If you can move the microphone, you can also measure it: once at your ears and once at its usual place.</p>
+    <div class="row"><button class="btn ghost" id="htEar">Measure at my ears</button><button class="btn ghost" id="htEarOff">Forget it</button><span class="small muted" id="htEarState"></span></div>
+  </div>
+</section>
+
+<!-- ============ RESEARCH ============ -->
+<section class="tab research" id="tab-research">
+  <div class="card">
+    <h2>Why the app works the way it does</h2>
+    <p>The strongest finding across this research is that sound affects people very differently. Background noise tends to help people with attention difficulties and can slightly hurt people without them. No sound has been shown to work for everyone, and any product claiming one does is overselling. So Focus Lab never assumes sound helps. Its main mode runs a small randomized experiment on you (an "N-of-1 trial") that can just as easily conclude that silence suits you best.</p>
+
+    <h3>Rain and thunderstorm <span class="pill g-mixed">limited but promising</span></h3>
+    <p>Natural sounds such as rain are widely rated as pleasant and calming, and lab studies find that listening to nature sounds improves performance on attention tasks compared with city sounds (for example Van Hedger et al., 2019, Psychonomic Bulletin &amp; Review). Rain is also a good speech masker because it is steady and broadband, much like pink noise. These versions are synthesized; thunder is a soft, distant rumble every half minute to a minute, kept quiet so it does not startle. <em>My guess:</em> rain will suit many people who dislike plain noise.</p>
+
+    <h3>White, pink and brown noise <span class="pill g-mixed">mixed, depends on the person</span></h3>
+    <p>A 2024 meta-analysis of studies on young people found white or pink noise gave a small attention benefit to those with ADHD and a slight cost to those without. This fits the "moderate brain arousal" idea: noise adds stimulation, which helps if you are under-aroused and hurts if you are not. <a href="https://pubmed.ncbi.nlm.nih.gov/38428577/" target="_blank">Meta-analysis</a> · <a href="https://www.bps.org.uk/research-digest/does-pink-noise-really-help-you-focus" target="_blank">BPS summary</a></p>
+
+    <h3>Masking speech and office chatter <span class="pill g-strong">strong</span></h3>
+    <p>Intelligible speech, including song lyrics, reliably hurts memory for words and numbers (the "irrelevant speech effect", replicated for 40+ years). There are fewer studies of reading and writing, but they point the same way: 54 students wrote about 10% more in five minutes when a voice was buried among six others than when it was clear (<a href="https://doi.org/10.1121/1.4926904" target="_blank">Keus van de Poll et al., 2015</a>, read off a chart). Steady, meaningless sound that masks speech reduces that harm. That is why every sound here is wordless. If you play your own music for the "Your own music" condition, instrumental works best for language-heavy tasks.</p>
+
+    <h3>Hiding nearby talk <span class="pill g-strong">strong on the harm</span></h3>
+    <p>What costs you is not the loudness of talk but how much of it you can follow. A review of 14 lab studies found that the loss starts at a speech transmission index of about 0.2 and is complete at about 0.45 (<a href="https://doi.org/10.1111/ina.12726" target="_blank">Haapakangas et al., 2020</a>). The index runs from 0, nothing to understand, to 1, every word clear. So the app listens for a voice, works out the index at your desk and plays only the noise needed to bring it to about 0.2. The noise takes on the colour of the voice, because noise shaped like the talk hides it with less (<a href="https://doi.org/10.1121/1.5027765" target="_blank">Renz et al., 2018</a>). Headphones alone do not replace it: noise-cancelling ones did not improve work next to talk in three lab tests (<a href="https://doi.org/10.3389/fbuil.2022.962462" target="_blank">two in 2022</a>, <a href="https://www.turkuamk.fi/en/article/study-shows-that-active-noise-cancelling-headphones-had-no-effect-on-work-effiency/" target="_blank">one in 2024</a>). With a masking sound in them the talk annoyed people less, and in <a href="https://content.iospress.com/articles/work/wor2421" target="_blank">another test</a> a nature sound in them also protected the work. So on headphones the app plays its noise there. It has been tested with computer voices at one desk. Whether people get more done with it has not been tested. That is what the experiment is for.</p>
+
+    <h3>Ocean-like sound <span class="pill g-mixed">moderate</span></h3>
+    <p>Natural water-like sounds used as office masking improved concentration and mood compared with plain office noise in lab studies (for example DeLoach et al., 2015, J. Acoust. Soc. Am.). The ocean sound here is synthesized (filtered noise with a slow swell), not a recording. <em>My guess:</em> it should behave like a gentler brown noise.</p>
+
+    <h3>Binaural beats <span class="pill g-weak">weak, inconsistent</span></h3>
+    <p>A 2019 meta-analysis reported small-to-moderate effects on attention and memory, but a 2023 systematic review found the brain-wave "entrainment" behind the claim is inconsistent across studies. Included so you can test it yourself; it needs headphones. <a href="https://pubmed.ncbi.nlm.nih.gov/30073406/" target="_blank">Meta-analysis</a> · <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10198548/" target="_blank">2023 review</a></p>
+
+    <h3>Sixteen pulses a second <span class="pill g-weak">weak, one research group</span></h3>
+    <p>Music whose loudness pulses 16 times a second helped people stay on a dull task in online studies, mainly those with many ADHD symptoms (<a href="https://arxiv.org/abs/1907.06909" target="_blank">2019</a>, <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11499863/" target="_blank">2024</a>). The effect was small, it took about five minutes to build up, some of the authors worked for a company that sells such music, and I found no other group that has repeated it. <em>My guess:</em> pulses in plain noise could do the same; nobody has tested that. Over loudspeakers, echoes fill the gaps between the pulses. At the desk where this was measured a third to a half of them was left, so the app sends stronger pulses there, and the microphone check shows what arrives.</p>
+
+    <h3>Loudness <span class="pill g-mixed">moderate</span></h3>
+    <p>Moderate background sound (about the level of a quiet café) helped creative work more than quiet or loud sound in Mehta et al. (2012); loud sound hurt. Keep volume low: the sound should sit under your attention. For hearing safety, if you cannot comfortably talk over it, it is too loud.</p>
+
+    <h3>Light from a TV or monitor <span class="pill g-mixed">real effect, weak source</span></h3>
+    <p>Daytime blue-enriched (cool white) light raises alertness and sometimes performance on attention tasks; meta-analyses find modest, inconsistent effects on cognition. <a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3027693/" target="_blank">Chellappa et al. 2011</a> · <a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11133540/" target="_blank">2024 study</a>. <em>Caveat:</em> those studies used room lighting at several hundred lux at the eye. A monitor or TV gives much less unless it is large and close, so expect a small effect. A daylight lamp would be stronger. Avoid cool light within two hours of bed. The app never flickers the screen (flicker can trigger seizures).</p>
+
+    <h3>Breaks <span class="pill g-strong">fairly strong for fatigue</span></h3>
+    <p>A 2022 meta-analysis of micro-breaks found they increase vigor and reduce fatigue, with smaller gains in performance. The default 25/5 rhythm is a common starting point, not a proven optimum; try 50/10 too.</p>
+
+    <h3>How it measures you</h3>
+    <p>The reaction test is a short version of the Psychomotor Vigilance Task (PVT), the standard research measure of alertness. It records median reaction time and "lapses" (responses slower than half a second). Ratings of focus, absorption (flow) and fatigue, plus your own output count and distraction taps, round it out. Expect the first few reaction tests to improve with practice, which is why the app assigns sounds at random rather than in order.</p>
+
+    <h3>The quick test</h3>
+    <p>The effects to look for are small. In children seen at a clinic, background noise made answers about 4% faster, mostly because fewer of them were slow and absent-minded (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10748431/" target="_blank">Egeland et al., 2023</a>). A few percent disappears in the day-to-day swings between work sessions. The quick test switches the sound every 45 seconds in random order and compares neighbouring stretches, so practice, tiredness and the time of day cancel out. The range it shows stays honest however often you look at it and whenever you stop (<a href="https://arxiv.org/abs/2310.03722" target="_blank">the method</a>). The number task itself is a guess at what will show a difference best; it has not been compared with others on real people.</p>
+
+    <h3>The memory test for hiding talk</h3>
+    <p>Keeping a row of digits in order is the task that nearby talk disturbs most reliably. In a study of 72 people, talk raised the number of wrong digits by about half, and steady noise of the same strength changed nothing (<a href="https://doi.org/10.1121/1.419596" target="_blank">Ellermeier &amp; Zimmer, 1997</a>). Hiding talk is meant to turn the first into the second, and this test shows whether it does so for you. Two rows with the noise are compared with two rows without it, right next to each other. Memory jumps a lot from row to row, so one sitting proves little: by the figures of that study, a typical person needs about five. Several people get there sooner. With a name for each, the app also compares across people, at 5, 10, 20 and 40 of them. Rounds in which nobody talked, or in which the talk could not be hidden, are left out. You hear which rows have the noise, so hoping for a result can shift it a little.</p>
+
+    <h3>Steady noise or running water? <span class="pill g-mixed">open</span></h3>
+    <p>In a lab test in which both covered the talk equally well, 50 people got 45 digits in 100 wrong with spring water over it, 46 with pink noise, 48 with bare talk and 42 in silence. So there was next to nothing between the two. But people who had heard their sound for 15 to 20 minutes did better with water (39 wrong against 45), and people tested right away did worse (50 against 46) (<a href="https://doi.org/10.3813/AAA.918444" target="_blank">Haapakangas et al., 2011</a>, read off a chart). In another, with 20 people, waves did a little better than pink noise, but they also covered the talk better (<a href="https://doi.org/10.1121/1.4926904" target="_blank">Keus van de Poll et al., 2015</a>). In an office, people said that two of four water sounds were worse for their work than the steady noise they had been used to for two years. Nobody measured the work itself (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5515102" target="_blank">Hongisto et al., 2017</a>). The water here is made of thousands of small bubbles a second. By one speech model it hides words as well as steady noise of the same loudness, by another a little less. So the app starts with steady noise and lets you compare the two.</p>
+
+    <h3>Left out on purpose</h3>
+    <p>40 Hz flickering light and sound ("gamma stimulation") is being studied for Alzheimer's, but there is little evidence it helps healthy people focus, and flicker carries a seizure risk. Lyrics-based music and speech were left out for the reasons above.</p>
+    <p>Soft chimes that call a wandering mind back: they helped people with a brain injury, but in a study with 498 people such reminders did not keep attention from fading (<a href="https://doi.org/10.1007/s00221-012-3065-0" target="_blank">Helton &amp; Russell, 2012</a>).</p>
+  </div>
+</section>
+</main>
+
+<div id="overlay"><div class="t" id="ovClock"></div><div class="t" style="font-size:14px">click or press Esc to exit</div></div>
+<div id="pvt">
+  <div id="pvtMsg" style="font-size:18px;margin-bottom:20px;text-align:center;max-width:520px"></div>
+  <div class="stim" id="pvtStim"></div>
+  <div id="pvtLeft" style="opacity:.5;margin-top:20px"></div>
+</div>
+
+<div id="mt"><div id="mtBar"></div><button id="mtStop">End</button><div id="mtMsg"></div><button id="mtVoice">No TV? Let the computer read aloud</button><div id="mtNum"></div><div id="mtIn"><div id="mtSlots"></div><div id="mtPad"></div></div></div>
+<div id="qt"><div id="qtBar"></div><div id="qtMsg"></div><div id="qtNum"></div><div id="qtHint"><span>&larr; odd</span><span>even &rarr;</span></div></div>
+
+<script>
+// ---------------- conditions ----------------
+const CONDS = {
+  silence:   { name:'No sound (silence)' },
+  rain:      { name:'Rain (synthesized)' },
+  thunder:   { name:'Thunderstorm (needs headphones or good bass)' },
+  pink:      { name:'Pink noise' },
+  brown:     { name:'Brown noise (deeper)' },
+  white:     { name:'White noise (bright)' },
+  ocean:     { name:'Ocean swell (synthesized)' },
+  bb_beta:   { name:'Pink noise + 16 Hz binaural beat (headphones)' },
+  bb_alpha:  { name:'Pink noise + 10 Hz binaural beat (headphones)' },
+  pulse:     { name:'Pink noise with 16 soft pulses a second' },
+  hide:      { name:'Hide nearby talk (uses your microphone)' },
+  own:       { name:'Your own music (play it yourself)' },
+};
+const DEFAULT_EXP = ['silence','pink']; // one sound at a time: every further one takes sessions away from the comparison. Pink noise, because white and pink noise have the best studies
+
+// ---------------- storage ----------------
+const KEY = 'focuslab.sessions.v1', PREF = 'focuslab.prefs.v1';
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
+const store = s => localStorage.setItem(KEY, JSON.stringify(s));
+let sessions = load();
+const $ = id => document.getElementById(id);
+
+// ---------------- audio ----------------
+let ctx, master, live = [], bufCache = {};
+function ensureCtx() {
+  if (!ctx) {
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
+  }
+  return ctx.resume();
+}
+function noiseBuffer(type) {
+  if (bufCache[type]) return bufCache[type];
+  const sr = ctx.sampleRate, len = sr * 20, fade = Math.floor(sr * 0.5);
+  const buf = ctx.createBuffer(2, len, sr);
+  for (let ch = 0; ch < 2; ch++) {
+    const a = new Float32Array(len + fade);
+    let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0, last=0;
+    for (let i = 0; i < a.length; i++) {
+      const w = Math.random()*2-1;
+      if (type === 'drops') { a[i] = 0; continue; }
+      if (type === 'white') a[i] = w;
+      else if (type === 'pink') { // Paul Kellet's refined pink filter
+        b0=0.99886*b0+w*0.0555179; b1=0.99332*b1+w*0.0750759; b2=0.96900*b2+w*0.1538520;
+        b3=0.86650*b3+w*0.3104856; b4=0.55000*b4+w*0.5329522; b5=-0.7616*b5-w*0.0168980;
+        a[i]=b0+b1+b2+b3+b4+b5+b6+w*0.5362; b6=w*0.115926;
+      } else { last = (last + 0.02*w) / 1.02; a[i] = last; } // brown
+    }
+    if (type === 'drops') { // sparse decaying clicks = individual raindrops
+      const n = Math.floor(a.length / sr * 70);
+      for (let d = 0; d < n; d++) {
+        const at = Math.floor(Math.random()*(a.length - sr*0.03)), dur = Math.floor(sr*(0.002 + Math.random()*0.012));
+        const amp = Math.pow(Math.random(), 2.5);
+        for (let j = 0; j < dur; j++) a[at+j] += (Math.random()*2-1) * amp * Math.exp(-5*j/dur);
+      }
+    }
+    // crossfade the tail into the head so the loop is seamless
+    const out = buf.getChannelData(ch);
+    for (let i = 0; i < len; i++) out[i] = a[i];
+    for (let i = 0; i < fade; i++) { const t = i/fade; out[i] = a[i]*t + a[len+i]*(1-t); }
+    // noise is scaled by its average strength, not its single loudest sample, so it is equally loud every time it is generated
+    let peak = 0, sum = 0; for (let i = 0; i < len; i++) { peak = Math.max(peak, Math.abs(out[i])); sum += out[i]*out[i]; }
+    const k = type === 'drops' ? 0.9/peak : 0.2/Math.sqrt(sum/len);
+    for (let i = 0; i < len; i++) out[i] *= k;
+  }
+  return bufCache[type] = buf;
+}
+function noiseSrc(type, gain) {
+  const s = ctx.createBufferSource(); s.buffer = noiseBuffer(type); s.loop = true;
+  const g = ctx.createGain(); g.gain.value = gain; s.connect(g); s.start();
+  live.push(s); return g;
+}
+function osc(freq) { const o = ctx.createOscillator(); o.frequency.value = freq; o.start(); live.push(o); return o; }
+function volGain() { return Math.pow($('vol').value/100, 2) * 0.8; }
+
+// Trims that give every sound the same A-weighted level (within 0.5 dB, checked by rendering each one).
+// Without them white noise played about 5 dB louder than pink and the ocean about 4 dB quieter, so the test compared loudness as much as sound.
+const LEVEL = { pink:1, rain:1.09, thunder:1.09, brown:0.86, white:1.46, ocean:1.28, bb_beta:1.2, bb_alpha:1.2, pulse:1 };
+function buildSound(key, to) {
+  const out = ctx.createGain(); out.gain.value = LEVEL[key] || 1; out.connect(to);
+  if (key === 'white') noiseSrc('white', 0.35).connect(out);
+  else if (key === 'pink') noiseSrc('pink', 0.6).connect(out);
+  else if (key === 'pulse') noiseSrc('pink', 0.6).connect(pulser(out));
+  else if (key === 'brown') noiseSrc('brown', 0.9).connect(out);
+  else if (key === 'rain' || key === 'thunder') {
+    const hiss = noiseSrc('pink', 0.45), hp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter();
+    hp.type = 'highpass'; hp.frequency.value = 450; lp.type = 'lowpass'; lp.frequency.value = 7500;
+    hiss.connect(hp).connect(lp).connect(out);
+    const drops = noiseSrc('drops', 0.6), dhp = ctx.createBiquadFilter(); dhp.type = 'highpass'; dhp.frequency.value = 1200;
+    drops.connect(dhp).connect(out);
+    const body = noiseSrc('brown', 0.25); body.connect(out);
+    if (key === 'thunder') scheduleThunder(out, 12 + Math.random()*15);
+  }
+  else if (key === 'ocean') {
+    const n = noiseSrc('brown', 0.9), lp = ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value = 700;
+    const swell = ctx.createGain(); swell.gain.value = 0.8; // gentle swell: a deep one leaves gaps in which nearby talk can be understood
+    const lfo = osc(0.085), depth = ctx.createGain(); depth.gain.value = 0.2; lfo.connect(depth).connect(swell.gain);
+    const lfo2 = osc(0.085), fdepth = ctx.createGain(); fdepth.gain.value = 200; lfo2.connect(fdepth).connect(lp.frequency);
+    n.connect(lp).connect(swell).connect(out);
+  } else if (key === 'bb_beta' || key === 'bb_alpha') {
+    const beat = key === 'bb_beta' ? 16 : 10, carrier = 220;
+    noiseSrc('pink', 0.45).connect(out);
+    const m = ctx.createChannelMerger(2);
+    const gl = ctx.createGain(), gr = ctx.createGain(); gl.gain.value = gr.gain.value = 0.12;
+    osc(carrier).connect(gl).connect(m, 0, 0); osc(carrier+beat).connect(gr).connect(m, 0, 1);
+    m.connect(out);
+  }
+  live.push({ stop(){ out.disconnect(); } });
+}
+// Sixteen pulses a second between 200 and 1000 Hz, the rate and range used in the music of Woods et al. 2019 and 2024. The average loudness stays that of the plain
+// noise. Echoes fill the gaps between pulses, so loudspeakers send them further apart: sound for half of the time, a gap for the other half.
+const PU = { rate:16, goal:0.8, max:1.7, seen:1.52 }, PUKEY = 'focuslab.pulse.v1'; // how far the power swings around its average: 0.8 means from 20% to 180% of it. "seen" is what the microphone check reads without any echo
+let puRoom = +localStorage.getItem(PUKEY) || null, puAll = false; // puRoom: the share of the swing that reached the microphone, once it was measured
+const puSent = () => puAll ? PU.max : htSet.wear ? PU.goal : Math.max(PU.goal, Math.min(PU.max, PU.goal/(puRoom ?? 0.01)));
+function puShape(swing) { // one second of the gain that makes the pulses
+  const sr = ctx.sampleRate, buf = ctx.createBuffer(1, sr, sr), g = buf.getChannelData(0); let fill = 1; // the share of the time a pulse lasts
+  if (swing > 1) for (let i = 0, lo = 0.2; i < 40; i++) { const m = (lo+fill)/2; if (2*Math.sin(Math.PI*m)/(Math.PI*m*(1-m*m)) > swing) lo = m; else fill = m; }
+  for (let i = 0; i < sr; i++) { const x = (i*PU.rate/sr + 0.5) % 1 - 0.5; g[i] = Math.sqrt(swing <= 1 ? 1 + swing*Math.cos(2*Math.PI*x) : Math.abs(x) < fill/2 ? (1 + Math.cos(2*Math.PI*x/fill))/fill : 0); }
+  return buf;
+}
+function puCut(type, hz, from) { let n = from; for (let i = 0; i < 2; i++) { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = hz; b.Q.value = -3.0103; n.connect(b); n = b; } return n; } // half of a crossover whose two halves add up to an even response
+function pulser(to) { // returns the way in; only the middle of the sound pulses, low and high parts stay steady
+  const way = ctx.createGain(), even = ctx.createBiquadFilter(), upper = puCut('highpass', 200, way), mid = ctx.createGain(), s = ctx.createBufferSource();
+  even.type = 'allpass'; even.frequency.value = 1000; even.Q.value = Math.SQRT1_2; puCut('lowpass', 200, way).connect(even).connect(to); puCut('highpass', 1000, upper).connect(to);
+  mid.gain.value = 0; puCut('lowpass', 1000, upper).connect(mid).connect(to); s.buffer = puShape(puSent()); s.loop = true; s.connect(mid.gain); s.start(); live.push(s); return way;
+}
+async function startSound(key) {
+  if (qPrev) { clearTimeout(qPrev); qPrev = null; $('qPreview').textContent = 'Play it'; } // otherwise its timer would cut this sound off
+  if (key === 'hide') { if (!ht) stopSound(true); return hideStart(); } // plays only while somebody talks
+  await ensureCtx(); stopSound(true); buildSound(key, master);
+  master.gain.cancelScheduledValues(ctx.currentTime);
+  master.gain.setValueAtTime(0, ctx.currentTime);
+  master.gain.linearRampToValueAtTime(volGain(), ctx.currentTime + 4); // gentle 4 s fade-in
+}
+function scheduleThunder(out, inSec) {
+  // a soft, distant rumble every 25-70 s; never sudden or loud
+  const h = { t: null, stop() { clearTimeout(this.t); } };
+  live.push(h);
+  h.t = setTimeout(() => {
+    if (!live.includes(h)) return;
+    const s = ctx.createBufferSource(); s.buffer = noiseBuffer('brown'); s.loop = true;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 160 + Math.random()*120;
+    const g = ctx.createGain(), t = ctx.currentTime, peak = 0.9 + Math.random()*0.9, rise = 0.8 + Math.random()*1.5, fall = 6 + Math.random()*8;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + rise);
+    g.gain.exponentialRampToValueAtTime(0.001, t + rise + fall);
+    s.connect(lp).connect(g).connect(out); s.start(t, Math.random()*15); s.stop(t + rise + fall + 0.1);
+    live.push(s);
+    scheduleThunder(out, 25 + Math.random()*45);
+  }, inSec*1000);
+}
+function stopSound(now) {
+  if (!ctx) return; const talk = hideStop(); if (talk && cur) { const h = cur.hide ??= { secs:0, talk:0, before:0, now:0, wet:0 }; for (const k in h) h[k] = +(h[k] + talk[k]).toFixed(1); }
+  const nodes = live; live = [];
+  const t = now ? 0 : 2.5;
+  master.gain.cancelScheduledValues(ctx.currentTime);
+  master.gain.setValueAtTime(master.gain.value, ctx.currentTime);
+  master.gain.linearRampToValueAtTime(0, ctx.currentTime + t + 0.02);
+  setTimeout(() => nodes.forEach(n => { try { n.stop(); } catch {} }), t*1000 + 60);
+}
+function chime() {
+  const loud = Math.min(0.15, 0.27*volGain()); // clearly audible but not startling, just before the reaction test
+  ensureCtx().then(() => {
+    [660, 880].forEach((f, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + i*0.35;
+      o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(loud, t+0.02);
+      g.gain.exponentialRampToValueAtTime(loud/150, t+1.6); o.connect(g).connect(ctx.destination); o.start(t); o.stop(t+1.7);
+    });
+  });
+}
+$('vol').oninput = () => { if (ctx && live.length) master.gain.setTargetAtTime(volGain(), ctx.currentTime, 0.1); savePrefs(); };
+
+// ---------------- light ----------------
+function kelvinToRgb(k) { // Tanner Helland approximation
+  const t = k/100; let r,g,b;
+  r = t <= 66 ? 255 : 329.698727446 * Math.pow(t-60, -0.1332047592);
+  g = t <= 66 ? 99.4708025861*Math.log(t) - 161.1195681661 : 288.1221695283 * Math.pow(t-60, -0.0755148492);
+  b = t >= 66 ? 255 : t <= 19 ? 0 : 138.5177312231*Math.log(t-10) - 305.0447927307;
+  return [r,g,b].map(v => Math.max(0, Math.min(255, Math.round(v))));
+}
+function showLight(k) {
+  if (!k || k === 'off') k = 6500;
+  const bri = $('lightBri').value/100, [r,g,b] = kelvinToRgb(+k).map(v => Math.round(v*bri));
+  const ov = $('overlay'); ov.style.background = `rgb(${r},${g},${b})`; ov.style.display = 'flex';
+  document.documentElement.requestFullscreen?.().catch(()=>{});
+}
+function hideLight() { $('overlay').style.display = 'none'; if (document.fullscreenElement) document.exitFullscreen?.(); }
+$('overlay').onclick = hideLight;
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) $('overlay').style.display = 'none'; });
+$('lightTest').onclick = () => showLight($('light').value === 'random' ? 6500 : $('light').value);
+
+// ---------------- reaction test (short PVT) ----------------
+function runPvt(seconds, label) {
+  return new Promise(resolve => {
+    const el = $('pvt'), stim = $('pvtStim'), msg = $('pvtMsg'), left = $('pvtLeft');
+    el.style.display = 'flex'; stim.textContent = ''; document.activeElement?.blur();
+    msg.innerHTML = `<b>Reaction test (${label})</b><br>When yellow numbers appear, press <b>Space</b> or tap as fast as you can.<br>Press Space or tap to begin.`;
+    const rts = []; let falseStarts = 0, phase = 'wait', shownAt = 0, timer, raf, endAt;
+    function next() {
+      if (performance.now() >= endAt) return finish();
+      phase = 'isi'; stim.textContent = '';
+      timer = setTimeout(() => { phase = 'stim'; shownAt = performance.now(); tick(); }, 2000 + Math.random()*4000);
+    }
+    function tick() { if (phase !== 'stim') return; stim.textContent = Math.round(performance.now()-shownAt); raf = requestAnimationFrame(tick);
+      if (performance.now()-shownAt > 10000) { rts.push(10000); next(); } }
+    function press(e) {
+      if (e.type === 'keydown' && e.code !== 'Space') return;
+      e.preventDefault();
+      if (phase === 'wait') { msg.textContent = ''; endAt = performance.now() + seconds*1000; next(); return; }
+      if (phase === 'isi') { falseStarts++; stim.textContent = 'too early'; return; }
+      if (phase === 'stim') { cancelAnimationFrame(raf); const rt = performance.now()-shownAt; if (rt < 100) falseStarts++; else rts.push(rt); phase='fb';
+        stim.textContent = Math.round(rt) + ' ms'; setTimeout(next, 700); }
+    }
+    const lt = setInterval(() => { if (endAt) left.textContent = Math.max(0, Math.ceil((endAt-performance.now())/1000)) + ' s left'; }, 250);
+    function finish() {
+      clearTimeout(timer); clearInterval(lt); window.removeEventListener('keydown', press); el.removeEventListener('pointerdown', press);
+      el.style.display = 'none'; left.textContent = '';
+      const s = [...rts].sort((a,b)=>a-b), med = s.length ? s[Math.floor(s.length/2)] : null;
+      resolve({ medianRt: med && Math.round(med), lapses: rts.filter(r => r > 500).length, falseStarts, trials: rts.length });
+    }
+    window.addEventListener('keydown', press); el.addEventListener('pointerdown', press);
+  });
+}
+
+// ---------------- session flow ----------------
+let cur = null, tickInt = null;
+const fmt = s => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+const mode = () => document.querySelector('input[name=mode]:checked').value;
+function show(id) { ['setup','running','rate','breakCard'].forEach(x => $(x).style.display = x === id ? '' : 'none'); guide(); }
+function guide() { $('guide').style.display = $('setup').style.display !== 'none' && !sessions.length ? '' : 'none'; } guide(); // whoever has saved a session knows the way
+
+function pickBalanced(keys) { // least-used condition first, ties broken at random
+  const counts = Object.fromEntries(keys.map(k => [k, sessions.filter(s => s.cond === k).length]));
+  const min = Math.min(...Object.values(counts)), pool = keys.filter(k => counts[k] === min);
+  return pool[Math.floor(Math.random()*pool.length)];
+}
+function chosenExp() { return [...document.querySelectorAll('#condChecks input:checked')].map(i => i.value); }
+
+$('start').onclick = async () => {
+  await ensureCtx();
+  let cond;
+  if (mode() === 'experiment') { const ks = chosenExp(); if (ks.length < 2) return alert('Pick at least two sounds for the experiment.'); cond = pickBalanced(ks); }
+  else cond = $('manualCond').value;
+  if ((mode() === 'experiment' ? chosenExp() : [cond]).includes('hide')) { // ask for the microphone now, not in the middle of the work
+    try { htReady = await htMic(); } catch (e) { return alert(htWhy(e) + ' Or leave out "Hide nearby talk".'); }
+    if (cond !== 'hide') { htReady.getTracks().forEach(t => t.stop()); htReady = null; }
+  }
+  let light = $('light').value;
+  if (light === 'random') light = ['off','6500','9000'][Math.floor(Math.random()*3)];
+  cur = { id: Date.now(), start: new Date().toISOString(), cond, mode: mode(), light, vol: +$('vol').value,
+          task: $('task').value.trim(), unit: $('unit').value.trim() || 'units', plannedMin: +$('focusMin').value,
+          distractions: 0, ratings: {} };
+  savePrefs();
+  if ($('prePvt').checked) cur.pre = await runPvt(+$('pvtLen').value, 'before');
+  beginFocus();
+};
+
+function beginFocus() {
+  show('running');
+  const blind = cur.mode === 'experiment';
+  $('runCond').textContent = blind ? 'Sound hidden so it does not bias your ratings. Reveal it if you need to.' : CONDS[cur.cond].name;
+  $('revealCond').style.display = blind ? '' : 'none';
+  $('distractCount').textContent = '0 distractions';
+  if (cur.cond === 'own') $('runCond').textContent = 'Condition: your own music. Start it now (instrumental is best).';
+  if (cur.cond !== 'silence' && cur.cond !== 'own') startSound(cur.cond);
+  if (cur.light !== 'off') showLight(cur.light);
+  cur.remaining = cur.plannedMin*60; cur.paused = false; cur.focusStart = performance.now(); cur.elapsed = 0;
+  let lastT = performance.now();
+  clearInterval(tickInt);
+  tickInt = setInterval(() => {
+    const now = performance.now(), dt = (now-lastT)/1000; lastT = now;
+    if (!cur.paused) { cur.remaining -= dt; cur.elapsed += dt; }
+    $('clock').textContent = $('ovClock').textContent = fmt(Math.max(0, cur.remaining));
+    document.title = fmt(Math.max(0, cur.remaining)) + ' · Focus Lab';
+    if (cur.remaining <= 0) endFocus();
+  }, 250);
+}
+$('revealCond').onclick = () => { $('runCond').textContent = CONDS[cur.cond].name; cur.revealed = true; htRender(); };
+function distract() { if (!cur || $('running').style.display === 'none') return; cur.distractions++; $('distractCount').textContent = cur.distractions + ' distraction' + (cur.distractions === 1 ? '' : 's'); }
+$('distract').onclick = distract;
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') hideLight();
+  if ((e.key === 'd' || e.key === 'D') && document.activeElement.tagName !== 'INPUT') distract();
+});
+$('pause').onclick = () => { cur.paused = !cur.paused; $('pause').textContent = cur.paused ? 'Resume' : 'Pause'; if (cur.paused) stopSound(); else if (!['silence','own'].includes(cur.cond)) startSound(cur.cond); };
+$('showLight').onclick = () => showLight(cur.light === 'off' ? 6500 : cur.light);
+$('stop').onclick = () => endFocus();
+
+async function endFocus() {
+  clearInterval(tickInt); document.title = 'Focus Lab';
+  cur.actualMin = Math.round(cur.elapsed/6)/10;
+  stopSound(); hideLight(); chime();
+  if ($('postPvt').checked) cur.post = await runPvt(+$('pvtLen').value, 'after');
+  show('rate');
+  $('rateCond').textContent = 'This block used: ' + CONDS[cur.cond].name + (cur.light !== 'off' ? ` · light ${cur.light} K` : '') + (cur.hide ? ` · talk nearby for ${(cur.hide.talk/60).toFixed(cur.hide.talk < 600 ? 1 : 0)} min` : '');
+  $('unitLbl').textContent = cur.unit; $('output').value = ''; $('notes').value = '';
+  document.querySelectorAll('.scale button').forEach(b => b.classList.remove('sel'));
+}
+document.querySelectorAll('.scale').forEach(sc => {
+  for (let i = 1; i <= 7; i++) { const b = document.createElement('button'); b.textContent = i;
+    b.onclick = () => { sc.querySelectorAll('button').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); cur.ratings[sc.dataset.k] = i; };
+    sc.appendChild(b); }
+});
+$('save').onclick = () => {
+  if (!cur.ratings.focus) return alert('Please rate at least "How focused were you?".');
+  const out = $('output').value;
+  const rec = { ...cur, output: out === '' ? null : +out, notes: $('notes').value.trim(),
+    distractPerHour: cur.actualMin > 0 ? +(cur.distractions / (cur.actualMin/60)).toFixed(1) : null };
+  delete rec.remaining; delete rec.paused; delete rec.focusStart; delete rec.elapsed;
+  sessions.push(rec); store(sessions); renderResults();
+  startBreak();
+};
+$('discard').onclick = () => { if (confirm('Discard this session?')) { cur = null; show('setup'); } };
+function startBreak(mins = +$('breakMin').value) {
+  cur = null;
+  if (!mins) return show('setup');
+  show('breakCard'); let rem = mins*60, last = performance.now();
+  clearInterval(tickInt);
+  tickInt = setInterval(() => { const n = performance.now(); rem -= (n-last)/1000; last = n;
+    $('breakClock').textContent = fmt(Math.max(0, rem)); if (rem <= 0) { clearInterval(tickInt); chime(); } }, 250);
+}
+document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { const go = b.dataset.go, tab = t => { document.querySelector(`[data-tab=${t}]`).click(); scrollTo(0, 0); };
+  if (go === 'hide') tab('hide'); else if (go === 'quick') { $('qA').value = 'pink'; $('qB').value = 'silence'; $('qA').dispatchEvent(new Event('change')); tab('quick'); } else if (go === 'break') startBreak(5);
+  else { document.querySelector('[name=mode][value=manual]').click(); $('manualCond').value = 'silence'; $('manualCond').dispatchEvent(new Event('change')); $('start').scrollIntoView({ block: 'center' }); $('start').focus({ preventScroll: true }); } });
+$('endBreak').onclick = () => { clearInterval(tickInt); show('setup'); };
+
+// preview
+let previewing = false;
+$('preview').onclick = async () => {
+  if (previewing) { stopSound(); previewing = false; $('preview').textContent = 'Preview sound'; return; }
+  const k = mode() === 'manual' ? $('manualCond').value : (chosenExp().find(k => !['silence','own','hide'].includes(k)) || 'pink');
+  if (['silence','own'].includes(k)) return;
+  if (await startSound(k) === false) return alert('This needs the microphone. Allow it in the browser and try again.'); previewing = true; $('preview').textContent = 'Stop preview (' + CONDS[k].name + ')';
+};
+
+// ---------------- results & stats ----------------
+const METRICS = [
+  ['focus', 'Focus (1–7)', s => s.ratings?.focus, +1],
+  ['flow', 'Flow (1–7)', s => s.ratings?.flow, +1],
+  ['fatigue', 'Fatigue (1–7)', s => s.ratings?.fatigue, -1],
+  ['dph', 'Distractions / hour', s => s.distractPerHour, -1],
+  ['outRate', 'Output / hour', s => (s.output != null && s.actualMin > 0) ? s.output/(s.actualMin/60) : null, +1],
+  ['rt', 'Reaction time after (ms)', s => s.post?.medianRt, -1],
+  ['lapses', 'Lapses after', s => s.post?.lapses, -1],
+];
+const mean = a => a.reduce((x,y)=>x+y,0)/a.length;
+const sd = a => a.length < 2 ? 0 : Math.sqrt(a.reduce((x,y)=>x+(y-mean(a))**2,0)/(a.length-1));
+// Verdicts are drawn on ONE measure, chosen beforehand, and only at these numbers of sessions per sound.
+// Judging every measure after every session called some sound "better" or "worse" for about half of all users even when no sound did anything.
+const LOOKS = [5, 10, 20, 40];
+function pTwoSided(t, df) { // chance of a difference at least this large by luck (Student t; substituting x = sqrt(df)*tan(u) leaves a plain integral of cos^(df-1))
+  const area = (lo, hi) => { const n = 400, h = (hi-lo)/n; let s = 0; for (let i = 0; i <= n; i++) s += Math.pow(Math.max(0, Math.cos(lo+i*h)), df-1) * (i === 0 || i === n ? 1 : i % 2 ? 4 : 2); return s*h/3; };
+  return area(Math.atan(Math.abs(t)/Math.sqrt(df)), Math.PI/2) / area(0, Math.PI/2);
+}
+function tCrit(alpha, df) { let lo = 0, hi = 1e4; for (let i = 0; i < 60; i++) { const m = (lo+hi)/2; if (pTwoSided(m, df) > alpha) lo = m; else hi = m; } return hi; }
+function compare(a, b, sounds = 1) { // sound a against no sound b, at the last look both have reached
+  const n = LOOKS.filter(k => k <= Math.min(a.length, b.length)).pop(); if (!n) return null;
+  a = a.slice(0, n); b = b.slice(0, n);
+  const alpha = 0.05 / (sounds * LOOKS.length);  // shared out over every sound and every look, so all of them together stay under a 5% false alarm rate
+  const va = sd(a)**2/n, vb = sd(b)**2/n, se = Math.sqrt(va+vb), d = mean(a)-mean(b);
+  const df = se === 0 ? 2*n-2 : (va+vb)**2 / ((va*va+vb*vb)/(n-1)), t = tCrit(alpha, df), h = t*se;
+  return { d, lo: d-h, hi: d+h, n, next: LOOKS.find(k => k > n), spot: (t + 0.85)*se }; // spot: a true difference this large would show up about 4 times in 5
+}
+const f1 = v => v == null || isNaN(v) ? '–' : (Math.abs(v) >= 100 ? Math.round(v) : v.toFixed(1));
+function renderResults() {
+  const conds = Object.keys(CONDS).filter(k => sessions.some(s => s.cond === k));
+  if (!sessions.length) { $('summary').innerHTML = '<p class="muted">No sessions yet.</p>'; $('sessions').innerHTML = ''; return; }
+  const base = sessions.filter(s => s.cond === 'silence'), tested = conds.filter(k => k !== 'silence').length;
+  const main = METRICS.find(m => m[0] === $('mainMeasure').value) || METRICS[0], others = METRICS.filter(m => m !== main);
+  const vals = (ss, get) => ss.map(get).filter(x => x != null && !isNaN(x));
+  let h = `<table><tr><th>Sound</th><th>n</th><th>${main[1]} <span class="pill">decides</span></th><th>Verdict against no sound</th>` + others.map(m => `<th>${m[1]}</th>`).join('') + '</tr>';
+  for (const k of conds) {
+    const ss = sessions.filter(s => s.cond === k), v = vals(ss, main[2]), b = vals(base, main[2]);
+    let verdict = '<span class="muted">baseline</span>';
+    if (k !== 'silence') {
+      const c = compare(v, b, tested);
+      if (!c) verdict = `<span class="muted">first check at ${LOOKS[0]} sessions each (now ${v.length} and ${b.length})</span>`;
+      else {
+        const sig = c.lo > 0 || c.hi < 0, good = sig && c.d*main[3] > 0;
+        verdict = `<b style="color:${!sig?'var(--muted)':good?'var(--good)':'var(--bad)'}">${!sig?'no clear difference':good?'likely better':'likely worse'}</b><br><span class="small muted">at ${c.n} sessions each: ${c.d>0?'+':''}${f1(c.d)} [${f1(c.lo)}, ${f1(c.hi)}].${sig?'':` So far only a difference of about ${f1(c.spot)} or more would show.`}${c.next?` Next check at ${c.next}.`:''}</span>`;
+      }
+    }
+    h += `<tr><td>${CONDS[k].name}</td><td>${ss.length}</td><td>${v.length ? f1(mean(v)) : '–'}</td><td>${verdict}</td>` + others.map(m => { const o = vals(ss, m[2]); return `<td>${o.length ? f1(mean(o)) : '–'}</td>`; }).join('') + '</tr>';
+  }
+  h += '</table><p class="small muted">Only the measure marked "decides" gets a verdict. The others are plain averages: with this many columns, one will look good or bad by luck. Lower is better for fatigue, distractions, reaction time and lapses.</p>';
+  if (!base.length) h += '<p class="small" style="color:#e3c26b">Add some no-sound sessions so the app has a baseline to compare against.</p>';
+  $('summary').innerHTML = h;
+  let t = '<table><tr><th>When</th><th>Sound</th><th>Light</th><th>Min</th><th>Focus</th><th>Flow</th><th>Fatigue</th><th>Distr.</th><th>Output</th><th>RT after</th><th>Task</th><th></th></tr>';
+  for (const s of [...sessions].reverse()) {
+    t += `<tr><td>${new Date(s.start).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td>${CONDS[s.cond]?.name||s.cond}</td><td>${s.light}</td><td>${s.actualMin}</td>
+      <td>${s.ratings.focus||'–'}</td><td>${s.ratings.flow||'–'}</td><td>${s.ratings.fatigue||'–'}</td><td>${s.distractions}</td>
+      <td>${s.output ?? '–'} ${s.output!=null?esc(s.unit):''}</td><td>${s.post?.medianRt ?? '–'}</td><td>${esc(s.task||'')}</td>
+      <td><button class="btn ghost" style="padding:2px 8px" onclick="delSession(${s.id})">×</button></td></tr>`;
+  }
+  $('sessions').innerHTML = t + '</table>';
+}
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+window.delSession = id => { if (confirm('Delete this session?')) { sessions = sessions.filter(s => s.id !== id); store(sessions); renderResults(); } };
+
+function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; a.click(); }
+$('exportCsv').onclick = () => {
+  const cols = ['start','cond','mode','light','vol','plannedMin','actualMin','task','unit','output','distractions','distractPerHour','focus','flow','fatigue','pre_rt','pre_lapses','post_rt','post_lapses','revealed','talk_min','talk_clear_without','talk_clear_with','water_min','notes'];
+  const rows = sessions.map(s => [s.start,s.cond,s.mode,s.light,s.vol,s.plannedMin,s.actualMin,s.task,s.unit,s.output,s.distractions,s.distractPerHour,
+    s.ratings.focus,s.ratings.flow,s.ratings.fatigue,s.pre?.medianRt,s.pre?.lapses,s.post?.medianRt,s.post?.lapses,!!s.revealed,
+    s.hide && (s.hide.talk/60).toFixed(1), s.hide?.talk ? (s.hide.before/s.hide.talk).toFixed(2) : null, s.hide?.talk ? (s.hide.now/s.hide.talk).toFixed(2) : null, s.hide && ((s.hide.wet || 0)/60).toFixed(1), s.notes]
+    .map(v => v == null ? '' : `"${String(v).replace(/"/g,'""')}"`).join(','));
+  download('focus-lab-sessions.csv', [cols.join(','), ...rows].join('\n'), 'text/csv');
+};
+$('exportJson').onclick = () => download('focus-lab-backup.json', JSON.stringify({ sessions, quick, memory }), 'application/json');
+$('importJson').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const all = JSON.parse(await f.text()), data = Array.isArray(all) ? all : all.sessions; if (!Array.isArray(data)) throw 0; // older backups hold only the work sessions
+    if (Array.isArray(all.quick)) { const have = new Set(quick.map(x => x.id)); quick = quick.concat(all.quick.filter(x => !have.has(x.id))).sort((x, y) => x.id - y.id); qSave(); qRender(); }
+    if (Array.isArray(all.memory)) mtMerge(all.memory);
+    const ids = new Set(sessions.map(s => s.id)); sessions = sessions.concat(data.filter(s => !ids.has(s.id))).sort((x, y) => x.id - y.id); store(sessions); renderResults(); // in time order, because verdicts use the first sessions of each sound
+    alert('Restored ' + data.length + ' work sessions' + (all.quick ? ', ' + all.quick.length + ' quick tests' : '') + (all.memory ? ', ' + all.memory.length + ' memory tests' : '') + '.'); } catch { alert('That file is not a Focus Lab backup.'); }
+};
+$('clearAll').onclick = () => { if (confirm('Delete ALL sessions? Export a backup first if you want to keep them.')) { sessions = []; store(sessions); quick = []; qSave(); memory = []; mtSave(); renderResults(); qRender(); mtRender(); } };
+
+// ---------------- quick test ----------------
+// One sitting holds many short stretches with sound A and with B (usually no sound). They come in pairs, in random order within each pair, and every
+// comparison is made inside a pair, so slow changes such as practice, tiredness and the time of day cancel out.
+const QT = { stretch:45, settle:7, warmup:20, gap:70, penalty:600, cap:3000 }; // first three in seconds, the rest in milliseconds
+const QKEY = 'focuslab.quick.v1';
+let quick = (() => { try { return JSON.parse(localStorage.getItem(QKEY)) || []; } catch { return []; } })(), q = null, qMusic = null;
+const qSave = () => localStorage.setItem(QKEY, JSON.stringify(quick));
+for (const [k, c] of Object.entries(CONDS)) {
+  if (k === 'hide' || k === 'pulse') continue; // the first changes with the talk around you, the second took minutes to work in the only study: neither can be judged in stretches of 45 seconds
+  if (k !== 'silence') $('qA').add(new Option(k === 'own' ? 'Your own music (choose a file)' : c.name, k));
+  if (k !== 'own') $('qB').add(new Option(c.name, k));
+}
+$('qA').value = 'pink'; $('qB').value = 'silence';
+const qName = k => k.startsWith('own:') ? k.slice(4) : CONDS[k]?.name || k;
+
+// Your own music is brought to the same average loudness as the built-in sounds, measured with the ear's sensitivity (A-weighting).
+const QLOUD = 0.0759; // A-weighted strength of the pink noise before the volume setting
+async function loudness(buf) {
+  const sr = 48000, o = new OfflineAudioContext(2, Math.min(buf.duration, 120)*sr, sr), src = o.createBufferSource(); src.buffer = buf;
+  const pole = (f, high) => { const k = Math.tan(Math.PI*f/sr), n = 1/(1+k); return o.createIIRFilter(high ? [n, -n] : [k*n, k*n], [1, (k-1)*n]); };
+  [pole(20.6, 1), pole(20.6, 1), pole(107.7, 1), pole(737.9, 1), pole(12194), pole(12194)].reduce((a, b) => (a.connect(b), b), src).connect(o.destination); src.start();
+  const r = await o.startRendering(); let s = 0, n = 0; for (const c of [0, 1]) { const d = r.getChannelData(c); for (let i = 0; i < d.length; i++) s += d[i]*d[i]; n += d.length; }
+  return Math.sqrt(s/n) * 1.259; // +2 dB, so that 1 kHz counts in full
+}
+$('qA').addEventListener('change', () => { $('qFileBox').style.display = $('qA').value === 'own' ? '' : 'none'; qStopPreview(); });
+$('qFile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return; qMusic = null; $('qNote').textContent = 'Reading the file…';
+  try {
+    const url = URL.createObjectURL(f), len = await new Promise((ok, no) => { const a = new Audio(); a.onloadedmetadata = () => ok(a.duration); a.onerror = no; a.src = url; }); URL.revokeObjectURL(url);
+    if (len > 900) { $('qNote').textContent = 'Please choose a piece shorter than 15 minutes.'; return; }
+    await ensureCtx(); const buf = await ctx.decodeAudioData(await f.arrayBuffer()), l = await loudness(buf); if (!(l > 1e-5)) throw 0;
+    qMusic = { name: f.name.replace(/\.[^.]+$/, ''), buf, gain: Math.min(QLOUD/l, 8) }; $('qNote').textContent = 'Ready. It will play as loud as the built-in sounds.';
+  } catch { $('qNote').textContent = 'This browser cannot play that file. MP3, WAV and M4A files usually work.'; }
+};
+function qGate(key) { // the sound runs all the time behind a gate that opens and closes
+  const g = ctx.createGain(); g.gain.value = 0; g.connect(master); live.push({ stop(){ g.disconnect(); } });
+  if (key.startsWith('own')) { const s = ctx.createBufferSource(), v = ctx.createGain(); s.buffer = qMusic.buf; s.loop = true; v.gain.value = qMusic.gain; s.connect(v).connect(g); s.start(); live.push(s); }
+  else if (key !== 'silence') buildSound(key, g);
+  return g;
+}
+const qOpen = which => { for (const k of ['a', 'b']) { const g = q.gate[k].gain; g.cancelScheduledValues(ctx.currentTime); g.setTargetAtTime(k === which ? 1 : 0, ctx.currentTime, 0.4); } };
+let qPrev = null;
+function qStopPreview() { if (qPrev) { clearTimeout(qPrev); qPrev = null; stopSound(); $('qPreview').textContent = 'Play it'; } }
+$('qPreview').onclick = async () => {
+  if (qPrev) return qStopPreview();
+  if (cur) return alert('A work session is running, and playing this would stop its sound.');
+  if (previewing) $('preview').click();
+  const k = $('qA').value; if (k === 'own' && !qMusic) return alert('Choose a music file first.');
+  await ensureCtx(); stopSound(true); qGate(k).gain.value = 1; master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setTargetAtTime(volGain(), ctx.currentTime, 0.5);
+  $('qPreview').textContent = 'Stop'; qPrev = setTimeout(qStopPreview, 30000);
+};
+$('qVol').oninput = () => { $('vol').value = $('qVol').value; $('vol').oninput(); };
+
+$('qStart').onclick = async () => {
+  const a = $('qA').value, b = $('qB').value;
+  if (cur) return alert('Finish or discard the work session first.');
+  if (a === b) return alert('Pick two different things to compare.');
+  if (a === 'own' && !qMusic) return alert('Choose a music file first.');
+  qStopPreview(); await ensureCtx(); stopSound(true); savePrefs(); document.activeElement?.blur();
+  q = { rec: { id: Date.now(), start: new Date().toISOString(), a: a === 'own' ? 'own:' + qMusic.name : a, b, vol: +$('vol').value, pairs: [] },
+        need: Math.max(2, Math.round(+$('qLen').value*60/(2*QT.stretch))), phase: 'intro', deck: [], digit: null, shown: 0, seen: 0 };
+  q.gate = { a: qGate(a), b: qGate(b) };
+  master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setValueAtTime(volGain(), ctx.currentTime);
+  $('qt').style.display = 'flex'; $('qtBar').style.width = 0;
+  qSay(`<b>Odd numbers: left. Even numbers: right.</b><br><br>Use the arrow keys, or tap the left or right half of the screen. Answer as fast as you can without guessing. A wrong answer costs a short wait.<br><br>${quick.length ? '' : 'It starts with 20 numbers of practice. '}Sound will come and go; just keep sorting.<br><br>Press Space or tap to start. Space pauses, Esc ends.`);
+};
+function qSay(html) { $('qtMsg').innerHTML = html; $('qtNum').style.display = $('qtHint').style.display = html ? 'none' : ''; $('qtHint').style.display = html ? 'none' : 'flex'; }
+function qGo() { // from the intro or after a pause
+  qSay(''); q.phase = !quick.length && q.seen < 20 && !q.rec.pairs.length ? 'practice' : 'warmup'; q.until = performance.now() + QT.warmup*1000; q.timer ??= setInterval(qTick, 50); qNext();
+}
+function qNext(wait = QT.gap) {
+  $('qtNum').textContent = ''; q.digit = null; clearTimeout(q.next);
+  q.next = setTimeout(() => {
+    if (!q || q.phase === 'paused') return;
+    if (!q.deck.length) { q.deck = [1,2,3,4,6,7,8,9].map(d => [Math.random(), d]).sort((x, y) => x[0]-y[0]).map(x => x[1]); if (q.deck[7] === q.last) q.deck.unshift(q.deck.pop()); }
+    q.digit = q.last = q.deck.pop(); $('qtNum').className = ''; $('qtNum').textContent = q.digit; q.shown = performance.now();
+  }, wait);
+}
+function qPair() { q.order = Math.random() < 0.5 ? ['a', 'b'] : ['b', 'a']; q.half = {}; q.i = -1; qStretch(); }
+function qStretch() { q.i++; q.seg = q.half[q.order[q.i]] = { n: 0, err: 0, ms: [] }; q.from = performance.now(); q.until = q.from + QT.stretch*1000; q.phase = 'run'; qOpen(q.order[q.i]); }
+function qTick() {
+  if (!q || q.phase === 'paused' || q.phase === 'intro' || q.phase === 'practice') return;
+  const t = performance.now(), done = q.rec.pairs.length + (q.phase === 'run' ? (q.i + Math.min(1, (t-q.from)/1000/QT.stretch))/2 : 0); $('qtBar').style.width = 100*done/q.need + '%';
+  if (t < q.until) return;
+  if (q.phase === 'warmup') return qPair();
+  if (q.i === 0) return qStretch();
+  q.rec.pairs.push({ first: q.order[0], a: q.half.a, b: q.half.b });
+  if (q.rec.pairs.length >= q.need) qEnd(); else qPair();
+}
+function qAnswer(side, t) {
+  if (!q || q.digit == null) return;
+  const ms = t - q.shown, right = (q.digit % 2 === 1) === (side === 'left') && ms >= 150; q.seen++; // under 150 ms is a guess, not an answer
+  if (q.phase === 'practice' && q.seen >= 20) { q.phase = 'warmup'; q.until = performance.now() + QT.warmup*1000; }
+  if (q.phase === 'run' && q.shown >= q.from + QT.settle*1000 && t <= q.until) { q.seg.n++; if (!right) q.seg.err++; q.seg.ms.push(Math.round(ms)); }
+  if (right) return qNext();
+  $('qtNum').className = 'no'; q.digit = null; clearTimeout(q.next); q.next = setTimeout(() => q && q.phase !== 'paused' && qNext(), QT.penalty);
+}
+function qPause() { // a break spoils the pair it falls in, so that pair starts again
+  if (!q || q.phase === 'intro' || q.phase === 'paused') return;
+  q.phase = 'paused'; q.digit = null; clearTimeout(q.next); qOpen(null); qSay('Paused.<br><br>Press Space or tap to go on. Esc ends the test and keeps what is finished.');
+}
+function qEnd() {
+  if (!q) return;
+  clearInterval(q.timer); clearTimeout(q.next); const rec = q.rec; q = null; stopSound(); $('qt').style.display = 'none';
+  rec.pairs = rec.pairs.filter(p => qScore(p.a) != null && qScore(p.b) != null); // a pair in which hardly anything was answered says nothing
+  if (rec.pairs.length) { quick.push(rec); qSave(); }
+  qRender(rec.pairs.length ? rec : null);
+}
+window.addEventListener('keydown', e => {
+  if (!q || e.repeat) return;
+  if (e.code === 'Escape') { e.preventDefault(); return qEnd(); }
+  if (e.code === 'Space') { e.preventDefault(); return q.phase === 'intro' || q.phase === 'paused' ? qGo() : qPause(); }
+  if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { e.preventDefault(); qAnswer(e.code === 'ArrowLeft' ? 'left' : 'right', e.timeStamp); }
+});
+$('qt').addEventListener('pointerdown', e => { if (!q) return; e.preventDefault(); if (q.phase === 'intro' || q.phase === 'paused') return qGo(); qAnswer(e.clientX < innerWidth/2 ? 'left' : 'right', e.timeStamp); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) qPause(); }); window.addEventListener('blur', qPause);
+
+// Score of a stretch: correct answers per second of thinking time. A slow, absent-minded answer counts up to 3 seconds; anything longer is taken for an interruption.
+const qScore = s => s.n - s.err > 4 ? Math.log((s.n - s.err) / s.ms.reduce((x, y) => x + Math.min(y, QT.cap), 0)) : null;
+function qDiffs(recs) { return recs.flatMap(r => r.pairs.map(p => { const a = qScore(p.a), b = qScore(p.b); return a == null || b == null ? null : a - b; })).filter(x => x != null); }
+// A range that stays honest however often you look and whenever you stop: a t test with the effect size averaged over a normal curve (Lai 1976; Wang & Ramdas 2023).
+const QPRIOR = 0.25;
+const qHalf = (n, S, alpha) => { const c = (1+n*QPRIOR)/QPRIOR * (1 - Math.exp(-2/n*(Math.log(1/alpha) + 0.5*Math.log1p(n*QPRIOR)))); return n < 2 || c >= n ? Infinity : Math.sqrt(c*S/(n*(n-c))); };
+function qRange(x, alpha) { const n = x.length, m = n ? mean(x) : 0, S = x.reduce((s, v) => s + (v-m)**2, 0), h = qHalf(n, S, alpha); return { n, m, lo: m-h, hi: m+h, sd: n > 1 ? Math.sqrt(S/(n-1)) : 0 }; }
+function qNeed(gain, sd, alpha) { for (let n = 4; n < 2000; n += 2) if (gain - 0.84*sd/Math.sqrt(n) > qHalf(n, sd*sd*(n-1), alpha)) return n; return Infinity; } // pairs that show this gain 4 times in 5
+const qPct = v => (Math.exp(v)-1)*100, qPctText = v => { const p = qPct(v); return Math.abs(p) < 0.05 ? 'no difference' : Math.abs(p).toFixed(1) + '% ' + (p > 0 ? 'faster' : 'slower'); };
+function qRender(last) {
+  if (!quick.length) { $('qResults').innerHTML = '<p class="muted">No tests yet. The first one also shows how steady you are, which decides how many you need.</p>'; return; }
+  const groups = {}; for (const r of quick) (groups[r.a + '|' + r.b] ??= []).push(r);
+  const keys = Object.keys(groups), alpha = 0.05/keys.length; let h = '', sds = [];
+  if (last) { const x = qDiffs([last]); // only sessions with finished pairs are kept, so there is always something to average
+    h += `<p>This session: <b>${qPctText(mean(x))}</b> with ${esc(qName(last.a))}. One session on its own is mostly luck; the table adds up all of them.</p>`; }
+  h += `<table><tr><th>Sound</th><th>Sessions</th><th>Speed so far</th><th>True figure is likely in this range</th><th>Mistakes</th><th>Verdict</th></tr>`;
+  for (const k of keys) {
+    const recs = groups[k], x = qDiffs(recs), v = qRange(x, alpha), all = f => recs.reduce((s, r) => s + r.pairs.reduce((t, p) => t + f(p), 0), 0); if (x.length > 3) sds.push(v.sd);
+    const ea = all(p => p.a.err)/all(p => p.a.n), eb = all(p => p.b.err)/all(p => p.b.n), pos = e => Math.max(0, Math.min(100, 50 + e/0.2*50)), edge = Math.log(1.02);
+    let verdict, col = 'var(--muted)';
+    if (v.lo > 0) { verdict = 'faster with it' + (ea - eb > 0.02 ? ', but with more mistakes' : ''); col = 'var(--good)'; }
+    else if (v.hi < 0) { verdict = 'slower with it'; col = 'var(--bad)'; }
+    else if (v.lo > -edge && v.hi < edge) verdict = 'makes no real difference';
+    else verdict = 'not clear yet';
+    h += `<tr><td>${esc(qName(recs[0].a))}<br><span class="small muted">against ${esc(qName(recs[0].b).toLowerCase())}</span></td><td>${recs.length}</td><td>${x.length ? qPctText(v.m) : '–'}</td>
+      <td>${isFinite(v.lo) ? `<div class="range"><i class="axis"></i><i class="iv" style="left:${pos(v.lo)}%;width:${pos(v.hi)-pos(v.lo)}%"></i><i class="zero"></i><i class="pt" style="left:${pos(v.m)}%"></i></div><span class="small muted">${qPctText(v.lo)} to ${qPctText(v.hi)}</span>` : '<span class="muted">too early to say</span>'}</td>
+      <td>${(100*ea).toFixed(1)}% <span class="small muted">against ${(100*eb).toFixed(1)}%</span></td><td><b style="color:${col}">${verdict}</b></td></tr>`;
+  }
+  h += '</table>';
+  if (sds.length) { const s = Math.sqrt(sds.reduce((a, b) => a + b*b, 0)/sds.length), per = 8, n = g => Math.ceil(qNeed(Math.log(1+g), s, alpha)/per); // 8 pairs in 12 minutes
+    h += `<p class="small muted">At your steadiness so far, a sound that makes you 5% faster would usually show within about ${n(0.05)} sessions of 12 minutes, and one that makes you 3% faster within about ${n(0.03)}.</p>`; }
+  $('qResults').innerHTML = h;
+}
+
+// ---------------- hiding nearby talk: the listening part ----------------
+// 1. The app's own noise is subtracted from the microphone signal, so the talk stays audible to the app while the noise hides it from you.
+// 2. Talk is recognised by the gliding pitch of a voice. Typing, footsteps, fans and hum have none.
+// 3. The talk's loudness is read at the pitched moments, against the moments without pitch.
+// Works on blocks of 256 samples at about 16 kHz. Nothing is stored beyond the last 10 seconds of loudness figures.
+const HT_OCT = [250, 500, 1000, 2000, 4000], READ_REST = [1.5, 1.36, 1.22, 1.135, 1.08], MIC_REST = [1.32, 1.21, 1.14, 1.1, 1.06]; // mean of a steady noise over the low readings taken from it
+const htBins = (n, sr) => HT_OCT.map(c => { const a = c/Math.SQRT2*n/sr, b = c*Math.SQRT2*n/sr, r = []; for (let i = Math.floor(a); i <= Math.ceil(b); i++) { const w = Math.min(i+0.5, b) - Math.max(i-0.5, a); if (w > 0) r.push([i, Math.min(w, 1)]); } return r; }); // which lines of an n-point spectrum belong to each octave, the outer ones in part
+function htFFT(n) { // in place, complex
+  const L = Math.log2(n), rev = new Uint32Array(n), C = new Float64Array(n/2), S = new Float64Array(n/2);
+  for (let i = 0; i < n; i++) { let r = 0; for (let b = 0; b < L; b++) r |= ((i >> b) & 1) << (L-1-b); rev[i] = r; } for (let i = 0; i < n/2; i++) { C[i] = Math.cos(2*Math.PI*i/n); S[i] = -Math.sin(2*Math.PI*i/n); }
+  return (re, im) => {
+    for (let i = 0; i < n; i++) { const j = rev[i]; if (j > i) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+    for (let h = 1; h < n; h *= 2) { const st = n/(2*h); for (let i = 0; i < n; i += 2*h) for (let j = 0, k = 0; j < h; j++, k += st) { const a = i+j, b = a+h, tr = re[b]*C[k] - im[b]*S[k], ti = re[b]*S[k] + im[b]*C[k]; re[b] = re[a]-tr; im[b] = im[a]-ti; re[a] += tr; im[a] += ti; } }
+  };
+}
+function htCanceller(sr) { // Kalman filter in 16 pieces of 16 ms (Enzner & Vary 2006): it learns fast while its own noise stands out and hardly at all while it is buried, and it follows the small speed difference between the speaker's and the microphone's clock
+  const B = 256, M = 16, N = 2*B, K = B+1, fft = htFFT(N), mk = v => Array.from({ length: M }, (_, m) => new Float64Array(K).fill(v ? v(m) : 0)), Wr = mk(), Wi = mk(), Xr = mk(), Xi = mk(), V = mk(m => 0.3*0.75**m), S = new Float64Array(K).fill(0), Ar = new Float64Array(K), old = new Float64Array(B), re = new Float64Array(N), im = new Float64Array(N), er = new Float64Array(K), ei = new Float64Array(K);
+  const lo = Math.ceil(100*N/sr), hi = Math.floor(6500*N/sr), T = B/sr, KEEP = 0.99995; let head = 0, slip = 0, n = 0, busy = 0;
+  const mirror = () => { re[0] = im[0] = re[B] = im[B] = 0; for (let k = 1; k < B; k++) { re[N-k] = re[k]; im[N-k] = -im[k]; } }, back = () => { mirror(); for (let i = 0; i < N; i++) im[i] = -im[i]; fft(re, im); }; // half a spectrum to N times its signal
+  const oct = htBins(N, sr), width = oct.map(q => q.reduce((a, [, f]) => a + f, 0)); return { get slip() { return slip; }, learned: v => oct.map((q, j) => Array.from({ length: M }, (_, m) => q.reduce((a, [k, f]) => a + f*(v ? V[m][k] : Wr[m][k]**2 + Wi[m][k]**2), 0)/width[j])), shift(by) { // learned: the strength of each piece by octave, or with true how unsure it is // moves the learned echo by some samples: later if positive
+    const h = new Float64Array(B*M), g = new Float64Array(B*M); for (let m = 0; m < M; m++) { re.set(Wr[m]); im.set(Wi[m]); back(); for (let i = 0; i < B; i++) h[m*B+i] = re[i]/N; } for (let i = 0; i < g.length; i++) g[i] = h[i-by] || 0;
+    for (let m = 0; m < M; m++) { re.fill(0); im.fill(0); for (let i = 0; i < B; i++) re[i] = g[m*B+i]; fft(re, im); for (let k = lo; k < hi; k++) { Wr[m][k] = re[k]; Wi[m][k] = im[k]; } } }, block(ref, mic, out, echo) {
+    head = (head + M - 1) % M; for (let i = 0; i < B; i++) { re[i] = old[i]; re[B+i] = ref[i]; old[i] = ref[i]; } im.fill(0); fft(re, im); let pw = 0; const x0r = Xr[head], x0i = Xi[head]; for (let k = 0; k < K; k++) { x0r[k] = re[k]; x0i[k] = im[k]; if (k >= lo && k < hi) pw += re[k]**2 + im[k]**2; }
+    busy = pw > 1e-7 ? M : Math.max(0, busy - 1); n++;
+    if (busy && slip && n % 4 === 0) for (let k = lo; k < hi; k++) { const a = -2*Math.PI*k*sr/N*slip*T*4, c = Math.cos(a), s = Math.sin(a); for (let m = 0; m < M; m++) { const r = Wr[m][k], i = Wi[m][k]; Wr[m][k] = r*c - i*s; Wi[m][k] = r*s + i*c; } } // the filter turns with the clocks
+    re.fill(0); im.fill(0); if (busy) { for (let m = 0; m < M; m++) { const a = (head+m) % M, xr = Xr[a], xi = Xi[a], wr = Wr[m], wi = Wi[m]; for (let k = lo; k < hi; k++) { re[k] += wr[k]*xr[k] - wi[k]*xi[k]; im[k] += wr[k]*xi[k] + wi[k]*xr[k]; } } back(); }
+    for (let i = 0; i < B; i++) { const y = re[B+i]/N; echo[i] = y; out[i] = mic[i] - y; }
+    re.fill(0); im.fill(0); for (let i = 0; i < B; i++) re[B+i] = out[i]; fft(re, im); const q = n < 20 ? 1/n : 0.05; for (let k = 0; k < K; k++) { er[k] = re[k]; ei[k] = im[k]; S[k] += q*(re[k]**2 + im[k]**2 - S[k]); } if (!busy || n < 20) return;
+    const fix = [n % M, (n*5+1) % M];
+    for (let k = lo; k < hi; k++) { let d = Math.max(S[k], er[k]**2 + ei[k]**2) + 1e-18; for (let m = 0; m < M; m++) { const a = (head+m) % M; d += 0.5*V[m][k]*(Xr[a][k]**2 + Xi[a][k]**2); } Ar[k] *= 0.98;
+      for (let m = 0; m < M; m++) { const a = (head+m) % M, xr = Xr[a][k], xi = Xi[a][k], v = V[m][k], g = v/d, r = g*(xr*er[k] + xi*ei[k]), i = g*(xr*ei[k] - xi*er[k]), wr = Wr[m][k], wi = Wi[m][k]; Ar[k] += 0.02*(wr*i - wi*r); Wr[m][k] = wr + r; Wi[m][k] = wi + i; V[m][k] = KEEP*KEEP*(1 - 0.5*g*(xr*xr + xi*xi))*v + (1 - KEEP*KEEP)*(wr*wr + wi*wi) + 1e-12; } }
+    for (const m of fix) { const wr = Wr[m], wi = Wi[m]; re.fill(0); im.fill(0); for (let k = lo; k < hi; k++) { re[k] = wr[k]; im[k] = wi[k]; } back(); for (let i = 0; i < B; i++) { re[i] /= N; im[i] = 0; } for (let i = B; i < N; i++) re[i] = im[i] = 0; fft(re, im); for (let k = lo; k < hi; k++) { wr[k] = re[k]; wi[k] = im[k]; } } // keep each piece 16 ms long
+    let num = 0, den = 0; for (let k = lo; k < hi; k++) { const f = k*sr/N; let w = 0; for (let m = 0; m < M; m++) w += Wr[m][k]**2 + Wi[m][k]**2; num += f*Ar[k]; den += f*f*w; } if (den > 0) slip = Math.max(-3e-4, Math.min(3e-4, slip - 0.01*num/(2*Math.PI*den)/T));
+  } };
+}
+function htListener(sr) { // finds talk in what is left after the own noise is gone
+  const NF = 1024, HOP = 400, N2 = 2*NF, SPAN = 400, fft = htFFT(N2), w = Float64Array.from({ length: NF }, (_, i) => 0.5 - 0.5*Math.cos(2*Math.PI*i/(NF-1))), re = new Float64Array(N2), im = new Float64Array(N2);
+  for (let i = 0; i < NF; i++) re[i] = w[i]; fft(re, im); for (let i = 0; i < N2; i++) { re[i] = re[i]**2 + im[i]**2; im[i] = 0; } fft(re, im); const wa = Float64Array.from({ length: NF }, (_, i) => re[i]/re[0]);
+  const LO = Math.floor(sr/400), HI = Math.ceil(sr/75), fl = Math.ceil(150*N2/sr), fh = Math.floor(1300*N2/sr), avg = new Float64Array(NF).fill(0); let have = 0;
+  // band power every 10 ms, short clicks removed by a running median over 90 ms
+  const SF = 256, SH = Math.round(sr/100), sfft = htFFT(SF), sw = Float64Array.from({ length: SF }, (_, i) => 0.5 - 0.5*Math.cos(2*Math.PI*i/(SF-1))), wp = sw.reduce((a, v) => a + v*v, 0)*SF/2, sre = new Float64Array(SF), sim = new Float64Array(SF), bn = htBins(SF, sr);
+  let buf = new Float64Array(0), at = 0, a1 = 0, a2 = 0; const env = HT_OCT.map(() => []), steps = []; // steps: [pitched run?, peak, lag, position in env]
+  const med = a => { const b = Float64Array.from(a).sort(); return b.length ? b[b.length >> 1] : NaN; };
+  function push(x) {
+    const b = new Float64Array(buf.length - at + x.length); b.set(buf.subarray(at)); b.set(x, buf.length - at); buf = b; a1 -= at; a2 -= at; at = 0;
+    while (a2 + SF <= buf.length) { for (let i = 0; i < SF; i++) { sre[i] = buf[a2+i]*sw[i]; sim[i] = 0; } sfft(sre, sim); bn.forEach((b, k) => { let p = 0; for (const [i, f] of b) p += f*(sre[i]**2 + sim[i]**2); env[k].push(p/wp); }); a2 += SH; }
+    while (a1 + NF <= buf.length) {
+      for (let i = 0; i < NF; i++) { re[i] = buf[a1+i]*w[i]; im[i] = 0; } for (let i = NF; i < N2; i++) re[i] = im[i] = 0; fft(re, im);
+      const al = Math.max(1/(have+1), 1/250); have++; for (let i = 0; i < N2; i++) { const j = i <= NF ? i : N2-i; if (i >= fl && i < fh) { const p = re[i]**2 + im[i]**2; avg[i] += al*(p - avg[i]); re[i] = p/(avg[i] + 1e-20); } else if (i < NF) re[i] = 0; im[i] = 0; } for (let i = NF; i < N2; i++) re[i] = 0; // steady tones are flattened by the average of the last 6 seconds
+      for (let i = fl; i < fh; i++) re[N2-i] = re[i]; fft(re, im); let best = 0, lag = 1; const r0 = re[0] + 1e-20; for (let i = LO; i <= HI; i++) { const v = re[i]/r0/wa[i]; if (v > best) { best = v; lag = i; } }
+      steps.push([false, best, lag, env[0].length - 1 - Math.round((a2 - SH - a1 - NF/2 + SF/2)/SH)]); a1 += HOP; mark();
+    }
+    at = Math.min(a1, a2); const cut = env[0].length - 1200; if (cut > 200) { env.forEach(e => e.splice(0, cut)); steps.forEach(s => s[3] -= cut); } if (steps.length > SPAN) steps.splice(0, steps.length - SPAN);
+  }
+  function mark() { // a voice: at least 4 steps (0.1 s) in a row with a strong pitch that glides smoothly
+    let i = steps.length - 1, n = 0; if (steps[i][1] <= 0.25) return; do { n++; i--; } while (i >= 0 && steps[i][1] > 0.25 && Math.abs(Math.log(steps[i][2]/steps[i+1][2])) < 0.06); if (n >= 4) for (let j = 0; j < (n === 4 ? 4 : 1); j++) steps[steps.length-1-j][0] = true;
+  }
+  function read(secs = 10) { // how much of the last seconds is a voice, how loud it is while it talks and how loud everything steady is, per octave (power)
+    const st = steps.slice(-Math.round(secs*sr/HOP)).filter(s => s[3] >= 4 && s[3] < env[0].length - 4); if (st.length < 60) return null; const from = st[0][3], to = st[st.length-1][3], v = st.filter(s => s[0]), share = v.length/st.length, near = new Uint8Array(to + 20);
+    for (const s of v) for (let i = Math.max(from, s[3]-15); i <= Math.min(to, s[3]+15); i++) near[i] = 1; // talk also has parts without pitch, right next to those with it
+    const rest = [], talk = []; HT_OCT.forEach((_, k) => { const c = []; let sum = 0, n = 0; for (let i = from; i <= to; i += 2) { const p = med(env[k].slice(i-4, i+5)); c.push(p); if (near[i]) { sum += p; n++; } } c.sort((a, b) => a - b); rest.push(c[Math.floor(c.length*0.2)]*READ_REST[k]); talk.push(n ? Math.max(sum/n - rest[k], 1e-14) : 0); });
+    return { share, rest, talk: v.length < 4 ? null : talk };
+  }
+  return { push, read };
+}
+// Typical talk by octave against its 500 Hz octave (ANSI S3.5, normal effort), how much each octave matters for understanding (IEC 60268-16), and the ear's sensitivity.
+const HT_TALK = [-2, 0, -6, -11, -16], HT_WEIGHT = [0.13, 0.23, 0.23, 0.31, 0.22], HT_EAR = [-8.6, -3.2, 0, 1.2, 1], HT_OFF = -90;
+const htDb = v => 10*Math.log10(Math.max(v, 1e-14)), htPow = d => 10**(d/10), htLoud = x => htDb(x.reduce((s, v, k) => s + htPow(v + HT_EAR[k]), 0));
+const htSti = (talk, noise) => { let s = 0, w = 0; HT_WEIGHT.forEach((q, k) => { s += q*Math.max(0, Math.min(1, (talk[k] - noise[k] + 15)/30)); w += q; }); return s/w; }; // speech transmission index from talk against noise; echoes make the real one a little lower
+function htDelay(ref, mic, was) { // how many samples later the microphone hears what was sent, or null if it does not hear it; keeps to the delay it had unless another one is clearly better
+  const n = ref.length, fft = htFFT(2*n), ar = new Float64Array(2*n), ai = new Float64Array(2*n); for (let i = 0; i < n; i++) { ar[i] = ref[i]; ai[i] = mic[i]; } fft(ar, ai); // both at once: one in the real part, one in the imaginary part
+  const cr = new Float64Array(2*n), ci = new Float64Array(2*n), N = 2*n; for (let k = 1; k < N; k++) { const j = N-k, xr = (ar[k]+ar[j])/2, xi = (ai[k]-ai[j])/2, yr = (ai[k]+ai[j])/2, yi = (ar[j]-ar[k])/2, a = xr*yr + xi*yi, b = xr*yi - xi*yr, m = Math.sqrt((xr*xr+xi*xi)*(yr*yr+yi*yi)) + 1e-30, f = Math.min(k, j)/N; if (f > 0.02 && f < 0.3) { cr[k] = a/m; ci[k] = -b/m; } } // phase only
+  fft(cr, ci); let best = 0, at = 0, sum = 0; const M = n >> 1; for (let i = 0; i < M; i++) { const v = Math.abs(cr[i]); sum += cr[i]*cr[i]; if (v > best) { best = v; at = i; } } if (was != null) was = Math.round(was); if (was != null) for (let i = Math.max(0, was-8); i <= Math.min(M-1, was+8); i++) if (Math.abs(cr[i]) > 0.6*best) at = was; return best > 7*Math.sqrt(sum/M) ? at : null;
+}
+const htMid = d => htDb((htPow(d[1]) + htPow(d[2]) + htPow(d[3]))/1.33); // level of a noise by its middle octaves; 0 for the colour of typical talk at 0 dB
+// Decides, once a second, how loud the hiding noise must be in every octave (drive, dB of what is sent).
+// wear: on headphones, so no speaker test. phones: the noise level there. fit: once somebody has set that level by ear while talk was heard, what is sent on headphones for noise that covers talk of 0 dB at the microphone; from then on the noise follows the talk. margin: how far the noise should stand above the talk. over: how much louder than the bare room the whole may get. ear: noise at the ear minus noise at the microphone, by octave, once somebody has measured it. near: how much more of it the microphone hears than the ears, read from the echoes; used until then. same: the talk comes out of the same speakers as the noise, so the microphone hears that louder than the ears as well.
+function htBrain(sr, opt = {}) {
+  const o = { margin: 9, over: 12, sound: 'steady', hold: 45, up: 4, down: 0.6, worth: 0.45, same: false, ear: [0, 0, 0, 0, 0], phones: -40, fit: null, wear: false, ...opt }, B = 256, N = 512, OFF = () => new Array(5).fill(HT_OFF), can = htCanceller(sr), lis = htListener(sr), out = new Float64Array(B), echo = new Float64Array(B), late = new Float64Array(B), fft = htFFT(N), w = Float64Array.from({ length: N }, (_, i) => 0.5 - 0.5*Math.cos(2*Math.PI*i/(N-1))), wp = w.reduce((a, v) => a + v*v, 0)*N/2, bn = htBins(N, sr);
+  const meter = () => { // power by octave of x, or, given y as well, how much of y is really in x: free of the canceller's own error
+    const last = new Float64Array(B), lasty = new Float64Array(B), sum = new Float64Array(5), own = new Float64Array(5), past = HT_OCT.map(() => []), mine = HT_OCT.map(() => []), re = new Float64Array(N), im = new Float64Array(N); let n = 0;
+    return { add(x, y) {
+      for (let i = 0; i < B; i++) { re[i] = last[i]*w[i]; re[B+i] = x[i]*w[B+i]; last[i] = x[i]; im[i] = y ? lasty[i]*w[i] : 0; im[B+i] = y ? y[i]*w[B+i] : 0; if (y) lasty[i] = y[i]; } fft(re, im); n++;
+      bn.forEach((q, k) => { let p = 0, e = 0; for (const [i, f] of q) { if (!y) { sum[k] += f*(re[i]**2 + im[i]**2); continue; } const j = N-i, a = (re[i]+re[j])/2, b = (im[i]-im[j])/2, c = (im[i]+im[j])/2, d = (re[j]-re[i])/2; sum[k] += f*(a*c + b*d); own[k] += f*(c*c + d*d); e += f*(c*c + d*d); p += f*(a*a + b*b); } if (y) { past[k].push(p/wp); mine[k].push(e/wp); } }); if (y && past[0].length > 250) [...past, ...mine].forEach(p => p.splice(0, 50));
+    }, take() { const r = Array.from(sum, (v, k) => htDb((own[k] ? (v > 0 ? v*v/own[k] : 0) : v)/wp/Math.max(n, 1))); sum.fill(0); own.fill(0); n = 0; return r; }, steady: (len, room) => { const low = p => { const c = []; for (let i = Math.max(0, p.length - len); i + 3 < p.length; i++) c.push((p[i] + p[i+1] + p[i+2] + p[i+3])/4); c.sort((a, b) => a - b); return [c.length ? c[Math.floor(c.length*0.2)] : 1e-14, c.reduce((a, v) => a + v, 0)/c.length]; }; // steady: what stays when clicks and words are left out; room: given for a sound that is not even. Its mean stands higher above its low moments, by as much as in the echo the canceller works out, less what the room and late echoes fill up
+      return past.map((p, k) => { const v = low(p)[0], r = Math.log(MIC_REST[k]); let f = r; if (room) { const [a, m] = low(mine[k]), q = Math.log(a > 0 ? Math.min(3, m/a) : 1); for (let i = 0; i < 3; i++) f = Math.sqrt(r*r + 0.5*Math.max(0, 1 - room[k]/(v*Math.exp(f)))**2*Math.max(0, q*q - r*r)); } return v*Math.exp(f); }); } }; };
+  const mRef = meter(), mEcho = meter(), LEN = 32768, rRef = new Float64Array(LEN), rMic = new Float64Array(LEN); let pos = 0, blocks = 0, delay = 0, t = 0, phase = 'room', since = 0, level = -52, sure = 0, lost = 0, brief = false, giveup = false, leak = false, calm = 0, began = 0, base = null, until = 0, low = 0;
+  let needed = null, own = false, loudAt = -99, was = [], near = OFF().fill(0), talk = null, seen = -1e9, room = null, gain = null, first = null, headphones = false, drive = OFF(), before = drive, kind = 'steady', faint = 0, soft = 0; const status = { state: 'room', drive, share: 0 }, go = p => { phase = p; since = t; }, alone = () => { headphones = true; gain = null; brief = true; go('watch'); }, mid = g => (g[1] + g[2] + g[3])/3;
+  const last = (n, was) => { const a = new Float64Array(n), b = new Float64Array(n); for (let i = 0; i < n; i++) { const j = (pos - n + i + 2*LEN) % LEN; a[i] = rRef[j]; b[i] = rMic[j]; } return htDelay(a, b, was); };
+  // The late echoes of a room are about as strong everywhere in it, but the straight sound grows towards the speakers. So the more the whole stands out from the late echoes, the closer the microphone is.
+  // At 500 and 1,000 Hz this weighs every strength of the echoes (whole is x dB above them) and every time T they may take to die away by how well it fits what the canceller has learned. Somebody in front of the speakers hears the whole about 3 dB above the echoes, and an unknown microphone at a desk about 7, give or take 4. Never more than 10 dB: without any echoes, as in a car, there is nothing to read.
+  function distance(rate) {
+    const P = can.learned(), V = can.learned(true), at = (can.want - delay)/B, tries = [];
+    for (let T = 0.18; T < 1.2; T *= 1.16) { const a = 13.8*B/sr/T; let fit = -4*Math.log(T/0.42)**2; const more = [1, 2].map(k => { const all = P[k].reduce((s, v) => s + v, 0), c = [];
+      for (let x = 0; x <= 24; x += 0.5) { let l = -(((x-7)/4)**2)/2; for (let m = 3; m < 16; m++) { const q = Math.max(1e-6, P[k][m]/(V[k][m] + all*htPow(-x)*a*Math.exp(-a*(m + 0.5 - at)))); l += 1.4*k*(Math.log(q) - q); } c.push([l, Math.max(0, Math.min(10, x-3))]); }
+      const top = Math.max(...c.map(v => v[0])); let w = 0, s = 0; for (const [l, v] of c) { const p = Math.exp(l-top); w += p; s += p*v; } fit += top + Math.log(w); return s/w; }); tries.push([fit, ...more]); }
+    const top = Math.max(...tries.map(v => v[0])), [w, a, b] = tries.reduce((s, [f, x, y]) => { const p = Math.exp(f-top); return [s[0]+p, s[1]+p*x, s[2]+p*y]; }, [0, 0, 0]), now = [a, a, b, (a+b)/2, (a+b)/2]; if (w > 0) near = near.map((v, k) => v + rate*(now[k]/w - v));
+  }
+  function second() {
+    t++; const ref = mRef.take(), ech = mEcho.take(), r = lis.read(10), q = lis.read(4), rest = (q || r) && (q || r).rest.map(htDb); if (!rest) return;
+    const g = ech.map((e, k) => e - ref[k]), mine = headphones || !gain ? new Array(5).fill(-140) : ref.map((d, k) => d + gain[k]);
+    if (can.want) { can.want += can.slip*sr; const off = Math.round(can.want - delay - 200); if (off > 200 || (off < -140 && delay + off >= 0)) { delay += off; can.shift(-off); } } // the clocks drift apart: keep the echo in the middle of what the canceller can reach
+    // the bare room: what is steady at the microphone while the own noise is quiet; or while more is left than the canceller ever leaves of it
+    room = !room ? rest : room.map((v, k) => phase !== 'check' && mine[k] < rest[k] + 5 ? v + (mine[k] < rest[k] - 6 ? 0.2 : 0.1)*(rest[k] - v) : Math.min(v + 0.02, rest[k]));
+    if (phase === 'room') { if (t - since >= 4) { base = mEcho.steady(150); level = -52; sure = until = 0; leak = false; if (o.wear) alone(); else go('check'); } }
+    else if (phase === 'check') { // play a soft noise, a little louder every second, until the microphone hears it well, and hold it there for a moment
+      const d = last(LEN, sure ? can.want : null); if (d != null && t - since > 1) { sure++; if (sure === 1 || Math.abs(d - can.want) > 200) { can.want = d; delay = Math.max(0, d - 200); } } const now = mEcho.steady(62), clear = [1, 2, 3].every(k => now[k] > 2*base[k]), top = sure < 2 ? -34 : mid(g) > -32 ? -18 : -28; // the fainter the microphone hears it, the more it may be in somebody's ears instead: then never loud
+      if (until && t >= until) { const lev = mEcho.steady(150); gain = lev.map((v, k) => v - base[k] > 0.3*base[k] ? htDb(v - base[k]) - ref[k] : null); const known = gain.filter((v, k) => k && v != null).sort((a, b) => a - b); if (!known.length) { leak = true; alone(); } else { gain = gain.map((v, k) => v ?? (k ? Math.max(g[k], known[known.length >> 1] - 6) : g[k])); first = [...gain]; headphones = false; brief = true; low = 0; distance(1); go('watch'); } } // by how much the steady level rose: typing and talk hardly touch that
+      else if (!until && sure >= 2 && (clear || level >= top)) until = t + 4; else if (sure < 2 && t - since > (sure ? 18 : 12)) alone(); else if (!until && !clear) level = Math.max(level, Math.min(top, level + 4));
+    } else if (!headphones && Math.max(...mine.map((m, k) => m - room[k])) > 0) { // keep the measured strength up to date, within limits
+      const gone = [1, 2, 3].every(k => g[k] < gain[k] - 8) && Math.min(...[1, 2, 3].map(k => mine[k] - room[k])) > -3;
+      if (gone || t % 5 === 0) { // the browser now and then drops or repeats a few milliseconds of microphone sound, because its clock runs a little differently: find the new delay and carry on
+        const d = last(LEN/2, can.want); if (d != null) { lost = 0; if (Math.abs(d - can.want) > 8) { can.shift(Math.round(d - can.want)); can.want = d; status.jumps = (status.jumps || 0) + 1; } }
+        else if ([1, 2, 3].some(k => g[k] > gain[k] - 6)) lost = 0; // too soft to place, but still there
+        else if (++lost >= (gone ? 2 : 3)) { drive = OFF(); go('room'); lost = 0; } // the own noise has vanished: somebody plugged in headphones or turned the sound down
+      }
+      if (gone && ++low > 8 && phase === 'watch') { drive = OFF(); go('room'); } else if (!gone) low = 0; // still there but much softer: the volume was turned down, so measure again
+      calm = kind === o.sound && drive.every((d, k) => Math.abs(d - before[k]) < 0.7) ? calm + 1 : 0; before = drive; kind = o.sound; const lev = calm >= 4 ? mEcho.steady(200, kind !== 'steady' && rest.map(htPow)) : null; // only after four seconds at the same strength
+      if (lev && !gone && phase === 'watch' && t % 5 === 0) distance(0.3); if (lev && !gone && phase === 'watch') gain = gain.map((v, k) => { const own = lev[k] - htPow(rest[k]); return ref[k] > -75 && own > htPow(rest[k]) ? v + 0.2*(Math.max(first[k] - 12, Math.min(first[k] + 12, htDb(own) - ref[k])) - v) : v; });
+    } else if (headphones && !o.wear && !leak && t % 10 === 0 && Math.max(...ref) > -60 && last(LEN) != null) { drive = OFF(); go('room'); } // the microphone hears it after all
+    const ear = o.ear.some(v => v) ? o.ear : near.map(v => -v), recent = t - seen < o.hold, hear = r && r.share >= (recent ? 0.03 : 0.06) ? r : q && q.share >= 0.15 ? q : null;
+    if (hear && hear.talk && [1, 2, 3].some(k => hear.talk[k] > 0.06*hear.rest[k])) {
+      const weak = Math.max(0, Math.min(1, (0.15 - hear.share)/0.12)), m = hear.talk.map((v, k) => htDb(Math.max(v, 0.06*hear.rest[k])) - weak*(k < 3 ? 2 : 1)), top = Math.max(m[1], m[2]), now = m.map((v, k) => Math.min(v, top - [0, 0, 0, 2, 3][k]) + (o.same && !headphones ? ear[k] : 0)); // few pitched moments: only the loudest are caught, so take a little off; and typing on top of talk must not pass for hissing talk
+      const lev = headphones && o.fit != null ? htMid(now) + o.margin + o.fit - o.phones : 0, mine = own; if (lev > 14) { if (t - loudAt > 5) talk = was[0]; loudAt = t; } own = lev > 14 || (lev > 4 && t - loudAt < 5); if (own) needed = Math.max(mine ? needed - 2 : -99, htMid(now) + o.margin); // a voice that much louder than the one the level was set for is most likely your own, its soft moments and its first second included: leave everything as it was
+      else if (!talk || !recent) { talk = now; began = t; } else { const rate = t - began < 6 ? 0.5 : Math.max(0.05, Math.min(0.3, 1.5*hear.share)); talk = talk.map((v, k) => v + rate*(now[k] - v)); } if (!own) seen = t;
+    } else if (t - loudAt > 4) own = false;
+    was = [...was.slice(-3), talk];
+    const quiet = t - seen, on = !!talk && quiet < o.hold; let capped = false, weak = false; // weak: the speakers are turned down too far
+    const plan = lim => { // the noise wanted, and by how much the limit and the speakers bring it down
+      const want = talk.map((v, k) => htDb(Math.max(htPow(v + o.margin) - htPow(room[k]), 1e-13)) - gain[k] - ear[k]); want[0] = Math.min(want[0], want[1]); // small speakers have no low end, and pushing it only costs loudness
+      const over = htLoud(want.map((v, k) => v + gain[k] + ear[k])) - htLoud(room) - lim, full = htDb(want.reduce((s, v) => s + htPow(v), 0)) - Math.max(-34, Math.min(-14, mid(gain.map((v, k) => v + o.ear[k])) + 8)); return { want, over: Math.max(over, 0), full: Math.max(full, 0) }; };
+    if (!own) needed = null; const worn = () => { // on headphones the microphone cannot hear the noise, so its level rests on the person's ear
+      const need = talk.map((v, k) => htDb(Math.max(htPow(v + o.margin) - htPow(room[k]), 1e-13))); need[0] = Math.min(need[0], need[1]); const n = htMid(need); if (!own) needed = n; if (o.fit == null) return { over: 0, full: 0, want: HT_TALK.map(v => v + o.phones) };
+      return { over: Math.max(0, n + o.fit - Math.min(-20, o.phones + 10)), full: 0, want: need.map(v => v + o.fit) }; }; // up to 10 dB louder than it was set
+    const with_ = d => room.map((v, k) => htDb(htPow(v) + (headphones || !gain ? 0 : htPow(d[k] + gain[k] + ear[k])))); // what reaches the ear besides the talk
+    if (phase === 'check') drive = HT_TALK.map((v, k) => Math.min(0, Math.max(v - 6, Math.min(v + 8, htDb(base[k]) - htDb(base[1])))) + level); // about the colour of the room, so that every octave stands out alike
+    else if (phase === 'room' || o.mute) drive = OFF(); // mute: keeps listening, plays nothing
+    else if (on) {
+      const p = headphones ? worn() : plan(o.over), cut = Math.max(p.over, p.full), leaves = c => headphones ? 0 : htSti(talk, with_(p.want.map(v => v - c))), left = leaves(cut); capped = cut > 0.5; brief = false;
+      weak = p.full > p.over + 1 && left > 0.3 && leaves(p.over) < Math.min(o.worth, left - 0.08);
+      soft = giveup && left <= o.worth - 0.03 && q && q.share >= 0.03 ? soft + 1 : 0; giveup = !headphones && (left > o.worth + 0.03 || (giveup && soft < 6)); // even the loudest noise allowed would leave the words easy to follow, so playing it would only be one more sound; only talk that goes on, and has been softer for six seconds, changes that
+      const up = headphones && o.fit != null && htMid(drive) > o.phones - 2 ? 1 : o.up; // on headphones it goes beyond the usual level only slowly: the louder voice may turn out to be your own
+      drive = drive.map((d, k) => { if (giveup) return d < -80 ? HT_OFF : d - o.down; const x = p.want[k] - cut, from = Math.max(x - 12, d); return Math.max(HT_OFF, from + Math.max(-o.down, Math.min(up, x - from))); });
+    } else { drive = drive.map(d => d < -80 ? HT_OFF : d - (brief ? o.up : o.down)); giveup = false; }
+    const sound = with_(drive); faint = weak ? faint + 1 : 0;
+    Object.assign(status, { near, needed, own, t, quiet, sound: phase === 'check' ? 'steady' : o.sound, state: phase !== 'watch' ? phase : on && !(giveup && quiet > 5) ? (giveup ? 'loud' : 'hiding') : own ? 'loud' : !brief && drive.some(d => d > -80) ? 'fading' : 'listening', headphones, leak, capped, weak: faint > 5, share: r ? r.share : 0, talk, room, gain, drive: [...drive], delay, slip: can.slip, before: on ? htSti(talk, room) : 0, now: on && !headphones ? htSti(talk, sound) : null, louder: headphones ? null : htLoud(sound) - htLoud(room) });
+  }
+  return { status, get drive() { return drive; }, get octaves() { return mEcho; }, set: x => Object.assign(o, x), recheck() { drive = OFF(); go('room'); }, late(n) { if (can.want && phase === 'watch') { can.shift(n); can.want += n; } }, block(ref, mic) {
+    for (let i = 0; i < B; i++) { const p = (pos + i) % LEN; rRef[p] = ref[i]; rMic[p] = mic[i]; late[i] = rRef[(p - delay + LEN) % LEN]; } pos = (pos + B) % LEN;
+    can.block(late, mic, out, echo); mRef.add(late); mEcho.add(mic, echo); lis.push(out); if (++blocks % Math.round(sr/B) === 0) { second(); return true; } return false; } };
+}
+
+// The two sounds that can hide talk. Steady noise, and running water: some 2,500 bubbles a second, each ringing at 3/r Hz (r: its radius in metres), climbing a little and dying away (van den Doel 2005).
+function htBubbles(n, sr) { // joins up without a seam
+  const x = new Float64Array(n), bell = () => Math.sqrt(-2*Math.log(1 - Math.random()))*Math.cos(2*Math.PI*Math.random());
+  for (let i = Math.round(2500*n/sr); i > 0; i--) {
+    const f = 200*37.5**Math.random(), d = 0.0433*f + 0.0072*(f/3)**1.5, w = 2*Math.PI*f/sr, up = 0.1*Math.random()*d/sr*w, fade = Math.exp(-d/sr), cu = Math.cos(up), su = Math.sin(up);
+    let a = Math.exp(0.9*Math.min(1.5, bell()))*Math.sqrt(d)*(Math.random() < 0.5 ? -1 : 1), b = 0, c = Math.cos(w + up/2)*fade, s = Math.sin(w + up/2)*fade, at = Math.floor(Math.random()*n);
+    for (let k = Math.min(n, Math.ceil(6*sr/d)); k > 0; k--) { x[at] += b; if (++at === n) at = 0; const t = a*c - b*s; b = a*s + b*c; a = t; const q = c*cu - s*su; s = c*su + s*cu; c = q; }
+  }
+  return x;
+}
+function htWaves(kind, n, sr) { // five sounds, one for each octave, each of strength 1 inside its octave, that join up without a seam
+  const fft = htFFT(n), made = []; let Xr = null, Xi, m = n; if (kind === 'water') { m = sr > 30000 ? n/2 : n; Xr = htBubbles(m, sr*m/n); Xi = new Float64Array(m); htFFT(m)(Xr, Xi); } // half the samples are enough for water
+  for (let b = 0; b < 5; b += 2) { // two at a time, one in the real part and one in the imaginary part
+    const re = new Float64Array(n), im = new Float64Array(n), pow = [0, 0], edge = (f, c) => f < 60 ? 0 : 1/Math.sqrt(1 + ((f/c - c/f)*1.414)**8);
+    for (let k = 1; k < m/2; k++) { const f = k*sr/n; for (let j = 0; j < 2; j++) { const c = HT_OCT[b+j]; if (!c) break; const e = edge(f, c); let x, y; if (e < 1e-5) continue; if (Xr) { x = e*Xr[k]; y = e*Xi[k]; } else { const ph = Math.random()*2*Math.PI, a = e/Math.sqrt(Math.max(f, 30)); x = a*Math.cos(ph); y = a*Math.sin(ph); } if (f >= c/Math.SQRT2 && f < c*Math.SQRT2) pow[j] += 2*(x*x + y*y);
+      if (j === 0) { re[k] += x; im[k] -= y; re[n-k] += x; im[n-k] += y; } else { re[k] += y; im[k] += x; re[n-k] -= y; im[n-k] += x; } } }
+    fft(re, im); [re, im].forEach((d, j) => { if (!HT_OCT[b+j]) return; const g = 1/Math.sqrt(pow[j]); made.push(Float32Array.from(d, v => v*g)); });
+  }
+  return made;
+}
+
+// ---------------- hiding nearby talk: sound in and out, and what you see ----------------
+const HTKEY = 'focuslab.hide.v1', HTDEF = { over: 12, margin: 9, sound: 'steady', wet: 0, phones: -40, fit: null, wear: false, ear: [0, 0, 0, 0, 0] }; // wet: seconds of water heard so far
+let htSet = { ...HTDEF }, ht = null, htReady = null, htFitting = null; try { htSet = { ...HTDEF, ...JSON.parse(localStorage.getItem(HTKEY)) }; } catch {}
+const htNowAt = () => { const s = ht?.brain.status; return !s?.headphones || htSet.fit == null || s.needed == null ? htSet.phones : !s.own ? Math.min(-20, htSet.phones + 10, s.needed + htSet.fit) : htMid(s.drive) > -80 ? htMid(s.drive) : htSet.phones; }; // the level on headphones at this moment
+const htWorn = db => { const s = ht?.brain.status, now = htNowAt(); db = Math.max(-60, Math.min(-20, db)); if (s?.headphones && s.needed != null && !s.own && s.quiet < 5) htSet.fit = db - s.needed; else if (htSet.fit != null) htSet.fit += db - now; htSet.phones = db; htSave(); }; // on headphones: this level is right for the talk of this moment
+const htSave = () => { localStorage.setItem(HTKEY, JSON.stringify(htSet)); ht?.brain.set(htSet); htRender(); };
+const htBufs = {}, htBuf = kind => htBufs[kind] ??= htWaves(kind, 2**19, ctx.sampleRate).map(d => { const b = ctx.createBuffer(1, d.length, ctx.sampleRate); b.getChannelData(0).set(d); return b; }); // about 11 seconds, over and over
+function htThin(step) { // keeps every step-th sample after taking out what is too high for it
+  const n = 21*step, w = new Float64Array(n), mid = (n-1)/2, fc = 0.43/step; let s = 0; for (let i = 0; i < n; i++) { const x = i - mid; w[i] = (x === 0 ? 2*fc : Math.sin(2*Math.PI*fc*x)/(Math.PI*x))*(0.54 - 0.46*Math.cos(2*Math.PI*i/(n-1))); s += w[i]; } for (let i = 0; i < n; i++) w[i] /= s;
+  let old = new Float32Array(0); return x => { const b = new Float32Array(old.length + x.length); b.set(old); b.set(x, old.length); const m = Math.max(0, Math.floor((b.length - n)/step) + 1), o = new Float32Array(m); for (let i = 0; i < m; i++) { let v = 0; const p = i*step; for (let j = 0; j < n; j++) v += b[p+j]*w[j]; o[i] = v; } old = b.slice(m*step); return o; };
+}
+const htWhy = e => !navigator.mediaDevices ? 'This browser does not give the microphone to a page that was opened from a file. Open the page in Chrome, Edge or Firefox.' : e.name === 'NotFoundError' ? 'No microphone found. Plug one in and try again.' : 'This needs the microphone. Allow it in the browser and try again.';
+async function htMic() { // the plain microphone signal: the usual clean-up for calls would remove exactly what is needed here
+  const get = x => navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, ...x } }), worn = /bluetooth|hands-?free|headset|headphone|earphone|airpods|buds/i; let s = await get();
+  if (worn.test(s.getAudioTracks()[0].label)) try { // the microphone of a headset is made to leave the room out, and over Bluetooth it turns the headphones into a telephone: take another one if there is one
+    const d = (await navigator.mediaDevices.enumerateDevices()).find(d => d.kind === 'audioinput' && d.label && !['default', 'communications'].includes(d.deviceId) && !worn.test(d.label) && !/mix|virtual|cable|loopback|monitor of|blackhole/i.test(d.label)); if (d) { s.getTracks().forEach(t => t.stop()); s = await get({ deviceId: { exact: d.deviceId } }).catch(() => get()); }
+  } catch {}
+  s.worn = worn.test(s.getAudioTracks()[0].label); s.getAudioTracks()[0].onended = () => { if (ht?.stream === s) { hideStop(); htNote('The microphone was unplugged or switched off.'); } }; return s;
+}
+async function hideStart() { // true once it is running
+  if (ht) return true; let stream; htNote('');
+  try { stream = htReady ?? await htMic(); htReady = null; } catch (e) { htNote(htWhy(e)); return false; }
+  await ensureCtx(); const sr = ctx.sampleRate, step = Math.max(1, Math.round(sr/16000)), brain = htBrain(sr/step, htSet), bus = ctx.createGain(), sets = {};
+  const mic = ctx.createMediaStreamSource(stream), pair = ctx.createChannelMerger(2), tap = ctx.createScriptProcessor(8192, 2, 1), thinMic = htThin(step), thinOut = htThin(step), me = ht = { stream, worn: stream.worn, name: stream.getAudioTracks()[0].label.replace(/^(Default|Communications) - /, '').replace(/ \([0-9a-f]{4}:[0-9a-f]{4}\)$/, ''), brain, bus, sets, mic, pair, tap, log: { secs: 0, talk: 0, before: 0, now: 0, wet: 0 }, silent: 0 }; htLoad('steady'); htLoad(htSet.sound);
+  let a = new Float32Array(0), b = new Float32Array(0), zeros = sr; const join = (x, y) => { const z = new Float32Array(x.length + y.length); z.set(x); z.set(y, x.length); return z; };
+  tap.onaudioprocess = e => { // microphone and own sound arrive together, sample for sample
+    if (ht !== me) return; const m = e.inputBuffer.getChannelData(0); a = join(a, thinMic(m)); b = join(b, thinOut(e.inputBuffer.getChannelData(1))); let i = 0; me.silent = m.some(v => Math.abs(v) > 1e-6) ? 0 : me.silent + m.length/sr;
+    for (const v of m) { if (v === 0) { zeros++; continue; } if (zeros >= 100 && zeros < sr/10 && !me.silent) brain.late(Math.round(zeros/step)); zeros = 0; } // every few minutes the browser puts in 10 ms of silence because the two clocks differ; from there on everything arrives that much later
+    for (; i + 256 <= a.length; i += 256) if (brain.block(b.subarray(i, i+256), a.subarray(i, i+256))) htSecond(); a = a.slice(i); b = b.slice(i);
+  };
+  mic.connect(pair, 0, 0); bus.connect(pair, 0, 1); pair.connect(tap); tap.connect(ctx.destination); bus.connect(ctx.destination); htRender(); return true;
+}
+function htLoad(kind) { // gets one of the two sounds ready; it stays silent until its turn
+  ht.sets[kind] ??= htBuf(kind).map(buf => { const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf; s.loop = true; g.gain.value = 0; s.connect(g).connect(ht.bus); s.start(0, Math.random()*buf.duration); return { s, g }; });
+}
+function htSecond() {
+  const s = ht.brain.status, now = ctx.currentTime; for (const kind in ht.sets) ht.sets[kind].forEach(({ g: { gain: g } }, k) => { const d = kind === s.sound ? s.drive[k] : HT_OFF, v = d <= HT_OFF ? 0 : htPow(d/2); g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(v, now + 1); });
+  const l = ht.log; l.secs++; if (s.sound === 'water' && s.drive.some(d => d > -80)) { l.wet++; if (++htSet.wet % 30 === 0) localStorage.setItem(HTKEY, JSON.stringify(htSet)); } if (s.state === 'hiding' || s.state === 'loud') { l.talk++; l.before += s.before; l.now += s.now ?? s.before; }
+  if (htFitting) htFitStep(s); if (mt) mtSecond(s); htRender();
+}
+function hideStop() { // fades out, lets go of the microphone and returns how many seconds of talk there were and how clear it was
+  if (!ht) return null; const h = ht, l = h.log; ht = null; htFitting = null; const t = ctx.currentTime; h.bus.gain.setValueAtTime(1, t); h.bus.gain.linearRampToValueAtTime(0, t + 1.5); h.tap.onaudioprocess = null; h.stream.getTracks().forEach(x => { x.onended = null; x.stop(); });
+  setTimeout(() => { [h.mic, h.pair, h.tap, h.bus].forEach(n => n.disconnect()); Object.values(h.sets).flat().forEach(b => b.s.stop()); }, 1700); localStorage.setItem(HTKEY, JSON.stringify(htSet)); htRender(); if (mt) mtEnd('The microphone stopped, so the test ended there.');
+  return l;
+}
+// The words. Below about 0.2 nearby talk stops costing you anything; at about 0.45 it costs the most it can (Haapakangas, Hongisto & Liebl 2020).
+const htWord = v => v >= 0.5 ? 'easy to follow' : v >= 0.35 ? 'mostly clear' : v >= 0.26 ? 'about half of it' : v >= 0.15 ? 'only scraps' : 'nothing to follow', htCol = v => v >= 0.44 ? 'var(--bad)' : v >= 0.26 ? '#e3c26b' : 'var(--good)';
+function htText(s) {
+  if (ht.silent > 3) return ['The microphone is silent', 'Is it muted, or is another one selected in the browser?'];
+  if (s.state === 'room') return ['Listening to your room…', htSet.wear ? 'A few seconds.' : 'A few seconds, then you hear a soft noise for a moment. That is how it learns how your speakers sound from here.'];
+  if (s.state === 'check') return ['Testing your speakers…', 'This soft noise fades again in a few seconds.'];
+  if (s.headphones && !htSet.wear) return ['Are your speakers turned down?', 'The microphone can hardly hear this noise. On loudspeakers: turn them up and press "Test my speakers again". On headphones: tick "I am on headphones" and set the level yourself, just loud enough to blur the words.'];
+  const ph = !s.headphones ? '' : htSet.fit == null ? ' Set the noise once while somebody talks, just loud enough to blur the words. From then on it follows the talk.' : ' It follows the talk at the level you set. After changing your volume, set it again.';
+  if (s.weak) return [s.state === 'loud' ? 'Your speakers are too quiet to hide it' : 'Talk nearby: hiding it in part', 'They are turned down too far. Turn the volume up, then press "Test my speakers again".'];
+  if (s.state === 'hiding') return ['Talk nearby: hiding it', (s.capped ? 'It is as loud as you allow, so some words may get through.' : s.headphones ? '' : 'The noise is just loud enough to blur the words.') + ph];
+  if (s.state === 'loud' && s.headphones) return s.needed + htSet.fit > -6 ? ['A voice too loud to hide', 'Even the loudest noise of this app would leave the words clear, so it stays out of it. Your own voice looks like this too.'] : ['A voice much louder than the one you set it for', 'Most likely your own, so the noise does not follow it. If it is somebody else, press "I can still follow it".']; if (s.state === 'loud') return ['A voice too loud to hide', 'Even the loudest noise you allow would leave the words clear, so it stays out of it. Your own voice looks like this too. If it is somebody else, put on headphones and tick "I am on headphones": then the noise plays there. Headphones alone, even noise-cancelling ones, did not help people work in lab tests.'];
+  if (s.state === 'fading') return ['The talk has stopped', 'The noise is fading away.' + ph]; return ['No talk nearby', 'Staying quiet and listening.' + ph];
+}
+let htSaid = ''; function htNote(t) { htSaid = t; htRender(); }
+function htRender() {
+  const s = ht?.brain.status, [a, b] = ht ? htText(s) : ['Off', htSaid]; $('htStart').textContent = ht ? 'Stop' : 'Start'; $('htState').textContent = a; $('htText').textContent = b; $('runHide').textContent = ht && cur && (cur.mode !== 'experiment' || cur.revealed || ht.silent > 3 || (s.headphones && !htSet.wear)) ? a : '';
+  const m = ht && s.talk && (s.state === 'hiding' || s.state === 'loud'); $('htLive').style.display = ht ? '' : 'none'; $('htMicName').textContent = !ht ? '' : ht.worn ? `It listens through the microphone of your headset (${ht.name}). That one is made to leave out the room, so it may miss talk nearby, and over Bluetooth it can make your headphones sound dull. A microphone in your computer or on your desk works better.` : ht.name ? 'It listens through: ' + ht.name : ''; $('htBars').style.visibility = m ? '' : 'hidden'; if (m) for (const [id, v] of [['htB', s.before], ['htN', s.now]]) { $(id).style.width = v == null ? 0 : Math.round(100*v) + '%'; $(id).style.background = htCol(v ?? 0); $(id + 'w').textContent = v == null ? (htSet.fit == null ? 'set it by ear' : 'as you set it') : htWord(v); }
+  $('htSound').value = htSet.sound; $('htOver').value = htSet.over; $('htOverW').textContent = htSet.over <= 6 ? 'barely louder than your room' : htSet.over <= 13 ? 'clearly there' : htSet.over <= 17 ? 'loud' : 'very loud'; $('htPhones').value = htNowAt(); $('htPhoneBox').style.display = ht && s.headphones ? '' : 'none'; $('htOver').closest('.row').style.display = ht && s.headphones ? 'none' : ''; $('htWear').checked = htSet.wear; $('htAgain').disabled = htSet.wear || s?.state === 'room' || s?.state === 'check';
+  $('htEarState').textContent = htFitting ? htFitting.text : htSet.ear.some(v => v) ? 'Done: it now allows for where your microphone stands.' : !s?.gain || s.headphones || s.state === 'room' || s.state === 'check' ? '' : s.near[2] < 2 ? 'By the echoes, your microphone hears the noise about as loud as you do.' : `By the echoes, your microphone hears the noise about ${Math.round(s.near[2])} dB louder than you do. The app allows for that.`; $('htEar').textContent = htFitting?.wait ? 'Ready' : 'Measure at my ears'; $('htEar').disabled = !ht || !!s?.headphones || (htFitting && !htFitting.wait); $('htEarOff').style.display = htSet.ear.some(v => v) ? '' : 'none';
+}
+// The noise has to be right at your ears, not at the microphone. Measuring it once at both places gives the difference.
+$('htEar').onclick = () => { if (!ht) return; if (!htFitting) htFitting = { step: 1, wait: true, text: 'Hold the microphone next to your ear, where you normally sit, then press Ready.' }; else { htFitting.wait = false; htFitting.from = ht.brain.status.t; htFitting.text = 'Measuring, about 15 seconds. Keep it still.'; ht.brain.recheck(); } htRender(); };
+$('htEarOff').onclick = () => { htSet.ear = [0, 0, 0, 0, 0]; htSave(); };
+function htFitStep(s) { if (htFitting.wait || s.t - htFitting.from < 5 || s.state === 'room' || s.state === 'check') return; if (s.headphones || !s.gain) { htFitting = null; return; }
+  if (htFitting.step === 1) htFitting = { step: 2, wait: true, atEar: [...s.gain], text: 'Now put the microphone back where it normally stands and press Ready.' }; else { htSet.ear = s.gain.map((g, k) => Math.max(-20, Math.min(20, +(htFitting.atEar[k] - g).toFixed(1)))); if (Math.min(s.gain[0] - s.gain[1], htFitting.atEar[0] - htFitting.atEar[1]) < -15) htSet.ear[0] = htSet.ear[1]; // small speakers: nothing to measure down there
+    htFitting = null; htSave(); } }
+$('htStart').onclick = async () => { if (cur) return alert('A work session is running. To use this in one, choose "Hide nearby talk" as its sound.'); if (ht) hideStop(); else { qStopPreview(); if (previewing) $('preview').click(); $('htStart').disabled = true; await hideStart(); $('htStart').disabled = false; } htRender(); };
+$('htWear').onchange = () => { htSet.wear = $('htWear').checked; htSave(); ht?.brain.recheck(); };
+$('htAgain').onclick = () => { ht?.brain.recheck(); };
+$('htSound').onchange = () => { htSet.sound = $('htSound').value; if (ht) htLoad(htSet.sound); htSave(); };
+$('htOver').oninput = () => { htSet.over = +$('htOver').value; htSave(); }; $('htPhones').oninput = () => htWorn(+$('htPhones').value);
+$('htMore').onclick = () => { if (!ht?.brain.status.headphones && (ht?.brain.status.capped || ht?.brain.status.state === 'loud')) htSet.over = Math.min(21, htSet.over + 2); else if (ht?.brain.status.own) { const to = ht.brain.status.needed + htSet.fit; if (to <= -6) htSet.phones = Math.min(-20, Math.max(htSet.phones + 4, to - 8)); } else if (ht?.brain.status.headphones) return htWorn(htNowAt() + 2); else htSet.margin = Math.min(16, htSet.margin + 2); htSave(); };
+$('htLess').onclick = () => { if (ht?.brain.status.headphones) return htWorn(htNowAt() - 2); else { htSet.margin = Math.max(1, htSet.margin - 2); if (ht?.brain.status.capped) htSet.over = Math.max(3, htSet.over - 2); } htSave(); };
+
+// ---------------- does hiding talk help you? a memory test next to real talk ----------------
+// Rows of digits to remember while people talk nearby. Two rows with the hiding noise and two without make a pair, in random order, and every comparison is made
+// inside a pair, so practice, tiredness and changes in the talk cancel out. A pair counts only if there was talk in both halves and the noise really hid it.
+const MT = { on:800, off:200, cue:700, hold:1500, change:3500, rows:2, min:5, max:9 }, MTKEY = 'focuslab.memory.v1'; // milliseconds; rows in each half; shortest and longest row
+let memory = (() => { try { return JSON.parse(localStorage.getItem(MTKEY)) || []; } catch { return []; } })(), mt = null;
+const mtKind = r => (r.a || 'steady') + ' ' + (r.b || 'none'); // what a sitting compares: "on" is the first sound, "off" the second or nothing
+function mtPlay(side) { const x = side === 'on' ? mt.rec.a : mt.rec.b; ht.brain.set(x === 'none' ? { mute: true } : { mute: false, sound: x }); }
+const ONLY = document.documentElement.dataset.only; // the page for other people: only the memory test
+const mtPc = localStorage.getItem('focuslab.pc') || Math.random().toString(36).slice(2, 8); localStorage.setItem('focuslab.pc', mtPc); // keeps people from different computers apart, even if all of them are called Me
+const mtSave = () => localStorage.setItem(MTKEY, JSON.stringify(memory)), mtWait = ms => new Promise(r => setTimeout(r, ms)), mtDiffs = recs => recs.flatMap(r => r.pairs.map(p => 100*(p.on.ok/p.on.n - p.off.ok/p.off.n))); // points more with the noise
+function mtMerge(list) { const key = r => r.id + ' ' + r.pc, have = new Set(memory.map(key)), fresh = list.filter(r => r?.pairs?.length && !have.has(key(r))); memory = memory.concat(fresh).sort((x, y) => x.id - y.id); mtSave(); mtRender(); return fresh.length; }
+$('mtFile').onclick = () => memory.length ? download('memory-test-' + new Date().toISOString().slice(0, 10) + '-' + mtPc + '.json', JSON.stringify({ memory }), 'application/json') : $('mtNote').textContent = 'No results yet.';
+$('mtAdd').onchange = async e => { let n = 0, bad = 0; for (const f of e.target.files) try { n += mtMerge(JSON.parse(await f.text()).memory); } catch { bad++; } e.target.value = ''; $('mtNote').textContent = (n === 1 ? '1 sitting' : n + ' sittings') + ' added.' + (bad ? ' ' + (bad === 1 ? 'One file has' : bad + ' files have') + ' no memory test in it.' : ''); }; // only the memory tests, not the other people's work sessions
+// A sitting as one line of small letters, digits and dashes, which survives any messenger, and back again. The last three signs tell whether something got lost.
+const mtSum = s => { let c = 7; for (const x of s) c = (c*31 + x.charCodeAt(0)) % 46656; return c.toString(36).padStart(3, '0'); }, mtTwo = v => String(Math.max(0, Math.min(99, Math.round(100*v)))).padStart(2, '0');
+function mtCode(r) {
+  const s = ['tt1', [...new TextEncoder().encode(r.who)].map(v => v.toString(16).padStart(2, '0')).join(''), r.pc, r.id.toString(36), r.a[0] + r.b[0] + (r.voice ? 'v' : 'o') + (r.phones ? 'p' : 's'), r.wet || 0, r.dropped, r.pairs.length, ...r.pairs.map(p => p.L + (p.first === 'on' ? 'a' : 'b') + ['on', 'off'].map(k => p[k].rows.join('') + mtTwo(p[k].heard) + mtTwo(p[k].index) + mtTwo(p[k].bare ?? 0)).join(''))].join('-'); return s + '-' + mtSum(s);
+}
+function mtRead(text) { // finds every such line in what was pasted, whatever a mail program has put in between
+  const got = [], kind = { s: 'steady', w: 'water', n: 'none' }; let bad = 0; const t = text.toLowerCase().replace(/[\u2010-\u2015\u2212]/g, '-').replace(/[^0-9a-z-]/g, '');
+  for (let from = 0; (from = t.indexOf('tt1-', from)) >= 0;) {
+    const q = /^(tt1-((?:[0-9a-f]{2})+)-([0-9a-z]{1,8})-([0-9a-z]{6,10})-([sw])([snw])([vo])([ps])-(\d{1,6})-(\d{1,3})-(\d{1,3})((?:-\d[ab]\d{16})+))-([0-9a-z]{3})/.exec(t.slice(from)); if (!q || mtSum(q[1]) !== q[13] || q[12].length !== 19*q[11]) { bad++; from += 4; continue; } from += q[0].length;
+    const [, , who, pc, id, a, b, v, h, wet, dropped, , pairs] = q, at = parseInt(id, 36), side = (c, L) => { const rows = [+c[0], +c[1]]; return { ok: rows[0] + rows[1], n: 2*L, rows, heard: +c.slice(2, 4)/100, index: +c.slice(4, 6)/100, bare: +c.slice(6, 8)/100 }; };
+    got.push({ id: at, start: new Date(at).toISOString(), who: new TextDecoder().decode(Uint8Array.from(who.match(/../g), x => parseInt(x, 16))), pc, a: kind[a], b: kind[b], wet: +wet, phones: h === 'p', pairs: pairs.slice(1).split('-').map(c => ({ L: +c[0], first: c[1] === 'a' ? 'on' : 'off', on: side(c.slice(2, 10), +c[0]), off: side(c.slice(10), +c[0]) })), dropped: +dropped, ...(v === 'v' && { voice: true }) });
+  }
+  return [got, bad];
+}
+$('mtCopy').onclick = async () => {
+  const t = memory.map(r => `Talk test, ${r.who}, ${r.start.slice(0, 10)}: ${mtCode(r)}`).join('\n'), box = $('mtLine'); box.value = t; box.style.display = 'block'; box.select(); let ok = true; try { await navigator.clipboard.writeText(t); } catch { ok = document.execCommand('copy'); }
+  $('mtNote').innerHTML = `<b>${ok ? 'Copied. Now paste it' : 'Please copy the text in the box and paste it'} into a message to the person who asked you, for example an e-mail.</b>`;
+};
+$('mtPaste').oninput = e => { const [got, bad] = mtRead(e.target.value); if (!got.length && !bad) return $('mtNote').textContent = e.target.value.length > 60 ? 'There is no result in this text. It starts with tt1.' : ''; const n = mtMerge(got); e.target.value = ''; $('mtNote').textContent = (n === 1 ? '1 sitting' : n + ' sittings') + ' added.' + (n < got.length ? ` ${got.length - n} ${got.length - n === 1 ? 'was' : 'were'} here already.` : '') + (bad ? ` ${bad === 1 ? 'One result is' : bad + ' results are'} damaged. Please ask for ${bad === 1 ? 'it' : 'them'} again.` : ''); };
+function mtSay(html) { $('mtMsg').innerHTML = html; $('mtNum').style.display = html ? 'none' : ''; $('mtIn').style.display = $('mtVoice').style.display = 'none'; }
+$('mtStart').onclick = async () => {
+  if (htSet.wear && htSet.fit == null) return $('mtNote').textContent = 'First set the noise for your headphones: press Start under "Hide nearby talk", put on some talk and move the slider until the words just blur.';
+  if (cur) return alert('Finish or discard the work session first.');
+  qStopPreview(); if (previewing) $('preview').click(); document.activeElement?.blur(); savePrefs(); $('mtNote').textContent = ''; $('mtStart').disabled = true; const mine = !ht, ok = await hideStart(); $('mtStart').disabled = false; if (!ok) return $('mtNote').textContent = htSaid;
+  const who = $('mtWho').value.trim() || 'Me', [a, b] = $('mtVs').value.split(' '), before = memory.filter(r => r.who === who && r.pc === mtPc).at(-1)?.pairs.at(-1); mt = { mine, run: 0, phase: 'talk', good: 0, heard: 0, tries: 0, low: '', need: Math.max(2, Math.round(+$('mtLen').value*60/72)), L: before ? before.L : 7, practice: before ? 1 : 4, rec: { id: Date.now(), start: new Date().toISOString(), who, pc: mtPc, a, b, wet: Math.round(htSet.wet/60), phones: htSet.wear, pairs: [], dropped: 0 } }; // wet: minutes of water this browser has played before
+  htLoad(a); mtPlay('on'); $('mt').style.display = 'flex'; $('mtBar').style.width = 0; mtSecond(ht.brain.status);
+};
+const mtBusy = s => s.state === 'room' || s.state === 'check', mtDeaf = s => s.headphones && !mt.rec.phones; // the speakers are being tested; and nothing of the noise reaches the microphone although nobody spoke of headphones
+function mtSecond(s) { // once a second: is somebody talking, and does the noise hide it?
+  const g = mt.seg, hears = s.quiet < 3; if (g) { g.secs++; if (hears) { g.heard++; g.index += s.now ?? 0; g.bare += s.before; } if (mtBusy(s)) g.spoilt = true; }
+  if (mt.phase !== 'talk') return; mt.heard = hears ? mt.heard + 1 : 0; mt.good = hears && !mtDeaf(s) && !mtBusy(s) && (s.headphones || (s.before >= (mt.voice && mt.voice.volume < 1 ? 0.42 : 0.35) && s.now <= 0.32)) ? mt.good + 1 : 0; if (mt.good >= 3) return mtReady();
+  if (!mtBusy(s)) { mt.low = mtDeaf(s) ? 'The microphone does not hear the noise of this app. Please turn your speakers up.<br><br>' + (ONLY ? 'If you are on headphones, please take them off and use the loudspeakers.' : 'On headphones? Then press Esc and tick "I am on headphones" first.') : s.weak && !mt.voice && mt.heard > 11 ? 'Your speakers are turned down too far to hide this talk. Please turn them up.' : ''; if (mt.low && ++mt.tries % 8 === 0) ht.brain.recheck(); else if (mt.voice && !mt.low) mtLoud(s, hears); }
+  if (mt.low && mt.tries > 40 && mtDeaf(s)) mt.low += '<br><br>Are they loud enough already? Then this microphone filters the noise out, and the test does not work with it.'; // many laptops clean up what their microphone hears
+  mtSay(ht.silent > 3 ? 'The microphone is silent. Is it muted, or is another one selected in the browser?<br><br>Esc ends.' : mt.low ? mt.low + '<br><br>The app plays its soft noise again and again until it hears it. Esc ends.' : mtBusy(s) ? 'Learning how your speakers sound from here.<br><br>You hear a soft noise for a few seconds.' : `${mt.voice ? '<b>The computer reads aloud.</b><br><br>The sentences mean nothing. You do not have to listen.' : '<b>' + (mt.dumb ? 'This computer has no voice of its own. ' : '') + 'Put on some talk.</b><br><br>A TV, a radio or a podcast with people talking, about as loud as you would hear it from the next room.'}<br><br>${
+    mt.voice && !(mt.voice.stuck > 3) ? 'Finding the right loudness…' : mt.voice && !(hears && s.before >= 0.35) ? 'The microphone hardly hears it. Please turn your speakers up.' : !hears ? 'No talk heard yet.' : s.before && s.before < 0.35 && mt.heard > 4 ? 'The talk is too soft to disturb you. Please turn it up a little.' : mt.heard < 12 ? 'Talk heard. Hiding it…' : 'This talk is too loud to hide. Please turn it down a little.'}<br><br>Esc ends.`);
+  if (!mt.voice && !mt.dumb && !hears && !mt.low && !mt.rec.phones && s.state === 'listening' && window.speechSynthesis) { if (ONLY) $('mtVoice').click(); else $('mtVoice').style.display = 'block'; }
+}
+// Without a TV the computer's own voice reads made-up sentences. No numbers in them, because heard numbers mix with the ones to remember.
+const MTW = ['old quiet yellow heavy friendly broken wooden distant clever empty sudden gentle', 'farmer kettle river teacher window garden painter suitcase neighbour engine bakery island', 'carried followed painted remembered repaired borrowed noticed moved welcomed forgot', 'behind near under beyond beside', 'on Monday|after lunch|in the rain|once again|before the holidays|without a word'].map(w => w.split(w.includes('|') ? '|' : ' '));
+const MTJ = /albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|fred|good news|hysterical|jester|junior|kathy|organ|princess|ralph|superstar|trinoids|whisper|wobble|zarvox/i; // Macs have joke voices that sing or whisper, and they come early in the list
+const mtPlain = all => { const near = all.filter(v => v.localService && /^en/i.test(v.lang)), good = near.filter(v => !MTJ.test(v.name)); return good.find(v => v.default) || good.find(v => /samantha|alex\b|daniel|david|zira/i.test(v.name)) || good.find(v => /^en.us/i.test(v.lang)) || good[0] || near[0]; };
+window.speechSynthesis?.getVoices(); // some browsers load the list only when first asked
+function mtSpeak() {
+  const v = mt?.voice; if (!v || mt.phase === 'paused') return; const w = i => MTW[i][Math.floor(Math.random()*MTW[i].length)], u = v.say = new SpeechSynthesisUtterance(`The ${w(0)} ${w(1)} ${w(2)} the ${w(1)} ${w(3)} the ${w(0)} ${w(1)} ${w(4)}.`);
+  u.lang = 'en-US'; u.volume = v.volume; const plain = mtPlain(speechSynthesis.getVoices()); if (plain) u.voice = plain;
+  u.onend = u.onerror = e => { if (v.say !== u) return; v.bad = e?.type === 'error' ? (v.bad || 0) + 1 : 0; if (v.bad > 9) { mtHush(); mt.voice = null; delete mt.rec.voice; mt.dumb = true; ht.brain.set({ same: false }); return; } setTimeout(() => { if (v.say === u) mtSpeak(); }, 150); }; speechSynthesis.speak(u);
+}
+function mtHush() { if (mt?.voice) { mt.voice.say = null; speechSynthesis.cancel(); } }
+function mtLoud(s, hears) { // makes the voice louder or softer until it disturbs and can still be hidden
+  const v = mt.voice; if (++v.wait < (hears ? 10 : 5)) return; const down = hears && (s.state === 'loud' || s.weak || s.now > 0.32), up = !hears || (!down && s.before < 0.45), by = 30*(0.55 - s.before); if (!up && !down) return;
+  v.wait = 0; if (up && v.volume === 1) v.stuck++; v.volume = Math.max(0.02, Math.min(1, v.volume*htPow((down ? Math.max(-9, Math.min(-2, by)) : hears ? Math.min(6, by) : 4)/2)));
+}
+$('mtVoice').onclick = () => { if (!mt || mt.voice) return; mt.voice = { volume: 0.25, wait: 0, stuck: 0 }; mt.rec.voice = true; ht.brain.set({ same: true }); mtSpeak(); mtSecond(ht.brain.status); };
+function mtReady() {
+  mt.phase = 'intro'; mtSay(`<b>Remember ${mt.L} digits in their order.</b><br><br>They appear one after another. Then type them, or tap them. Press 0 for one that you have lost.<br><br>Read them silently: no saying them out loud and no writing them down. The talk goes on, ${mt.rec.b === 'steady' ? 'and soft noise and the sound of water take turns. Ignore them all.' : `and ${mt.rec.a === 'water' ? 'the sound of water' : 'soft noise'} comes and goes. Ignore both.`}<br><br>${mt.rec.phones ? 'On headphones the app cannot check whether its sound hides the talk. It keeps to the level you set by ear.<br><br>' : ''}${mt.practice > 1 ? 'It starts with ' + mt.practice + ' rows of practice. ' : ''}The rows get longer or shorter to suit you.<br><br>Press Space or tap to start. Space also takes a break, Esc ends.`);
+}
+function mtDigits(n) { for (;;) { const a = [1,2,3,4,5,6,7,8,9].map(d => [Math.random(), d]).sort((x, y) => x[0]-y[0]).map(x => x[1]).slice(0, n); if (a.filter((d, i) => i && Math.abs(d - a[i-1]) === 1).length < 2) return a; } } // hardly any neighbours such as 4 5, which are easy to keep
+async function mtRow(me, on) { // shows one row and waits until it is typed; gives the number of digits in their right place, or null if it was cut short
+  const row = mtDigits(me.L), num = $('mtNum'); mtSay(''); num.textContent = '·'; await mtWait(MT.cue); if (!on()) return null; num.textContent = ''; await mtWait(MT.off);
+  for (const d of row) { if (!on()) return null; num.textContent = d; await mtWait(MT.on); if (!on()) return null; num.textContent = ''; await mtWait(MT.off); }
+  await mtWait(MT.hold); if (!on()) return null;
+  me.typed = []; mtSlots(); num.style.display = 'none'; $('mtIn').style.display = 'flex'; await new Promise(r => me.done = r); if (!on()) return null;
+  mtSay(''); return row.filter((d, i) => d === me.typed[i]).length;
+}
+function mtSlots() { $('mtSlots').innerHTML = Array.from({ length: mt.L }, (_, i) => `<i>${mt.typed[i] == null ? '' : mt.typed[i] || '–'}</i>`).join(''); }
+function mtKey(k) { if (!mt?.done) return; if (k === 'back') mt.typed.pop(); else mt.typed.push(k); mtSlots(); if (mt.typed.length === mt.L) { const f = mt.done; mt.done = null; setTimeout(f, 250); } }
+for (const k of [1, 2, 3, 4, 5, 6, 7, 8, 9, 'lost', 'back']) { const b = document.createElement('button'); b.textContent = k === 'lost' ? 'Lost it' : k === 'back' ? 'Undo' : k; if (typeof k === 'string') b.className = 'w'; b.onclick = () => mtKey(k === 'lost' ? 0 : k); $('mtPad').appendChild(b); }
+const mtCounts = (p, r) => ['on', 'off'].every(k => !p[k].spoilt && p[k].heard >= 0.5) && (r.phones || (r.b === 'none' ? p.off.index >= 0.3 && p.on.index <= p.off.index - 0.1 : ['on', 'off'].every(k => p[k].bare >= 0.3 && p[k].index <= p[k].bare - 0.1))); // there was talk, and what was meant to hide it did
+async function mtGo() { // from the start or after a break: practice, then pair after pair
+  const me = mt, run = ++me.run, on = () => mt === me && me.run === run, fit = share => me.L = Math.max(MT.min, Math.min(MT.max, me.L + (share > 0.85 ? 1 : share < 0.45 ? -1 : 0))); me.phase = 'run';
+  if (me.voice && !me.voice.say) { mtSpeak(); mtSay('The computer reads aloud again. A moment…'); await mtWait(5000); if (!on()) return; } // after a break
+  while (me.practice > 0) { mtPlay(me.practice % 4 > 1 ? 'off' : 'on'); mtSay(''); $('mtNum').textContent = ''; await mtWait(1500); if (!on()) return; const ok = await mtRow(me, on); if (ok == null) return; me.practice--; fit(ok/me.L); }
+  while (me.rec.pairs.length < me.need && me.rec.dropped < me.need) {
+    for (let w = 1, s; s = ht.brain.status, mtBusy(s) || mtDeaf(s) || s.quiet > 8; w++) { // wait until the noise and the talk are there
+      if (mtDeaf(s) && !mtBusy(s) && w % 16 === 0) ht.brain.recheck(); if (me.voice && !mtDeaf(s) && s.quiet > 14) { mtHush(); mtSpeak(); await mtWait(5000); if (!on()) return; }
+      mtSay((mtDeaf(s) ? 'The microphone no longer hears the noise of this app. Please turn your speakers up.' : mtBusy(s) ? 'One moment: learning how your speakers sound from here.' : 'The talk has stopped. The test goes on as soon as it is back.') + '<br><br>Esc ends it and keeps what is finished.'); await mtWait(500); if (!on()) return;
+    }
+    const sides = Math.random() < 0.5 ? ['on', 'off'] : ['off', 'on'], p = { L: me.L, first: sides[0] };
+    for (const side of sides) {
+      mtPlay(side); mtSay(''); $('mtNum').textContent = ''; await mtWait(MT.change); if (!on()) return; // the noise comes or goes
+      const g = me.seg = { rows: [], secs: 0, heard: 0, index: 0, bare: 0 }; for (let i = 0; i < MT.rows; i++) { const ok = await mtRow(me, on); if (ok == null) return; g.rows.push(ok); }
+      me.seg = null; p[side] = { ok: g.rows.reduce((a, b) => a + b, 0), n: MT.rows*p.L, rows: g.rows, heard: +(g.heard/Math.max(1, g.secs)).toFixed(2), index: +(g.index/Math.max(1, g.heard)).toFixed(2), bare: +(g.bare/Math.max(1, g.heard)).toFixed(2), ...(g.spoilt && { spoilt: true }) };
+    }
+    if (mtCounts(p, me.rec)) { me.rec.pairs.push(p); fit((p.on.ok + p.off.ok)/(p.on.n + p.off.n)); } else me.rec.dropped++;
+    $('mtBar').style.width = 100*me.rec.pairs.length/me.need + '%';
+  }
+  mtEnd();
+}
+function mtPause() { // a break spoils the round it falls in, so that round starts again
+  if (!mt || mt.phase !== 'run') return; mt.run++; mt.seg = null; mt.phase = 'paused'; mtHush(); mt.done?.(); mt.done = null; mtSay('Paused.<br><br>Press Space or tap to go on. Esc ends the test and keeps what is finished.');
+}
+function mtEnd(why) {
+  if (!mt) return; mtHush(); const me = mt, r = me.rec; mt = null; me.done?.(); $('mt').style.display = 'none'; ht?.brain.set({ mute: false, same: false, sound: htSet.sound }); if (me.mine) hideStop();
+  if (r.pairs.length) { memory.push(r); mtSave(); }
+  $('mtNote').textContent = why ?? (r.dropped ? `${r.dropped} of ${r.dropped + r.pairs.length} rounds were left out, because nobody talked or the talk could not be hidden.` : ''); if (ONLY && r.pairs.length) $('mtNote').innerHTML = '<b>Thank you. Now press "Copy the result" and paste it into a message to the person who asked you.</b>'; mtRender(r.pairs.length ? r : null);
+}
+window.addEventListener('keydown', e => {
+  if (!mt || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+  if (e.code === 'Escape') { e.preventDefault(); return mtEnd(); }
+  if (e.code === 'Space') { e.preventDefault(); return mt.phase === 'intro' || mt.phase === 'paused' ? mtGo() : mtPause(); }
+  const digit = /^\d$/.test(e.key) ? e.key : /^(?:Digit|Numpad)(\d)$/.exec(e.code)?.[1]; // French keyboards give & for the key of the 1, and a number block without NumLock gives End
+  if (e.key === 'Backspace' || digit) { e.preventDefault(); mtKey(e.key === 'Backspace' ? 'back' : +digit); }
+});
+$('mtStop').onclick = () => mtEnd();
+$('mt').addEventListener('pointerdown', e => { if (mt && e.target.tagName !== 'BUTTON' && (mt.phase === 'intro' || mt.phase === 'paused')) { e.preventDefault(); mtGo(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) mtPause(); }); window.addEventListener('blur', mtPause);
+const MTW2 = { 'steady none': ['Steady noise and no noise', 'with the noise', 'without it'], 'water none': ['Running water and no water', 'with the water', 'without it'], 'water steady': ['Running water and steady noise', 'with the water', 'with steady noise'] };
+function mtRender(last) { // one table for each kind of comparison
+  const kinds = Object.keys(MTW2).filter(v => memory.some(r => mtKind(r) === v)); let h = '';
+  if (last) { const d = mean(mtDiffs([last])); h += `<p>This sitting: <b>${Math.abs(d) < 0.5 ? 'no difference' : Math.abs(d).toFixed(0) + ' digits in a hundred ' + (d > 0 ? 'more' : 'fewer') + ' ' + MTW2[mtKind(last)][1] + (last.b === 'steady' ? ' than ' + MTW2[mtKind(last)][2] : '')}</b>. One sitting on its own is mostly luck; ${ONLY ? 'only the results of many people together say something' : 'the table adds up all of them'}.</p>`; }
+  if (!ONLY) for (const v of kinds) h += (kinds.length > 1 || v !== 'steady none' ? `<h3 style="font-size:15px;margin:18px 0 4px">${MTW2[v][0]}</h3>` : '') + mtTable(memory.filter(r => mtKind(r) === v), MTW2[v], v);
+  $('mtResults').innerHTML = h; if (ONLY) { $('mtCopy').style.display = $('mtFile').style.display = memory.length ? '' : 'none'; $('mtFile').textContent = 'Or save it as a file'; $('mtLine').style.display = 'none'; }
+}
+function mtTable(memory, [, first, second], v) {
+  const people = new Map(), names = {}; for (const r of memory) { const k = r.who + ' ' + r.pc; if (!people.has(k)) { people.set(k, []); names[r.who] = (names[r.who] || 0) + 1; people.get(k).name = r.who + (names[r.who] > 1 ? ' ' + names[r.who] : ''); } people.get(k).push(r); }
+  const kept = (recs, k) => { let ok = 0, n = 0; for (const r of recs) for (const p of r.pairs) { ok += p[k].ok; n += p[k].n; } return Math.round(100*ok/n) + '%'; }, pts = d => Math.abs(d) < 0.5 ? 'no difference' : Math.abs(d).toFixed(0) + (d > 0 ? ' more' : ' fewer'), pos = d => Math.max(0, Math.min(100, 50 + d/40*50));
+  const line = (name, sat, recs, m, lo, hi, wait) => { const [verdict, col] = !isFinite(lo) ? [wait, 'var(--muted)'] : lo > 0 ? ['more ' + first, 'var(--good)'] : hi < 0 ? v === 'water steady' ? ['more ' + second, 'var(--good)'] : ['fewer ' + first, 'var(--bad)'] : lo > -3 && hi < 3 ? ['makes no real difference', 'var(--muted)'] : ['not clear yet', 'var(--muted)'];
+    return `<tr><td>${name}</td><td>${sat}</td><td>${kept(recs, 'on')}</td><td>${kept(recs, 'off')}</td><td>${isFinite(lo) ? `<div class="range"><i class="axis"></i><i class="iv" style="left:${pos(lo)}%;width:${pos(hi)-pos(lo)}%"></i><i class="zero"></i><i class="pt" style="left:${pos(m)}%"></i></div><span class="small muted">${pts(lo)} to ${pts(hi)}</span>` : '<span class="muted">too early to say</span>'}</td><td><b style="color:${col}">${verdict}</b></td></tr>`; };
+  let h = '', sds = [];
+  h += '<table><tr><th>Who</th><th>Sittings</th><th>Right ' + first + '</th><th>Right ' + second + '</th><th>True difference is likely in this range, in digits per hundred ' + (v === 'steady none' ? '' : first) + '</th><th>Verdict</th></tr>';
+  for (const recs of people.values()) { const x = mtDiffs(recs), v = qRange(x, 0.05); if (x.length > 3) sds.push(v.sd); h += line(esc(recs.name), recs.length, recs, v.m, v.lo, v.hi, 'not clear yet'); }
+  if (people.size > 1) { // everybody counts once, and the answer is drawn only at these numbers of people
+    const n = LOOKS.filter(k => k <= people.size).pop(), all = [...people.values()], d = all.slice(0, n).map(r => mean(mtDiffs(r))), m = mean(d), e = n ? tCrit(0.05/LOOKS.length, n-1)*sd(d)/Math.sqrt(n) : Infinity; h += line(`<b>All ${people.size} people</b>${n ? `<br><span class="small muted">range from the first ${n}</span>` : ''}`, memory.length, memory, m, m - e, m + e, `first answer at ${LOOKS[0]} people`); }
+  h += '</table>'; const clear = k => { const a = memory.filter(r => !r.phones).flatMap(r => r.pairs.map(p => p[k].index)); return a.length ? htWord(mean(a)) : null; };
+  if (clear('off')) h += `<p class="small muted">How well the talk could be followed, as far as the app can tell. ${v === 'water steady' ? 'With steady noise' : v === 'water none' ? 'Without the water' : 'Without the noise'}: ${clear('off')}. ${v === 'water steady' ? 'With water' : 'With it'}: ${clear('on')}.</p>`;
+  if (sds.length) { const s = Math.sqrt(sds.reduce((a, b) => a + b*b, 0)/sds.length); h += `<p class="small muted">At this steadiness, ${v === 'water steady' ? 'a gap of ten digits in a hundred between the two' : (v === 'water none' ? 'water' : 'noise') + ' that saves one person ten digits in a hundred'} would usually show within about ${Math.ceil(qNeed(10, s, 0.05)/10)} sittings of 12 minutes.</p>`; }
+  return h;
+}
+$('mtVs').onchange = () => $('mtVsW').textContent = /water/.test($('mtVs').value) && htSet.wet < 900 ? 'Water may need getting used to: in one study it only helped people who had heard it for a quarter of an hour. So work for a while with it first.' : '';
+
+// ---------------- pulses: headphones or not, and how much of them arrives ----------------
+function puRender(say) {
+  $('puRow').style.display = (mode() === 'experiment' ? chosenExp() : [$('manualCond').value]).includes('pulse') ? '' : 'none'; $('puWear').checked = htSet.wear; $('puCheck').style.display = htSet.wear ? 'none' : '';
+  const got = puRoom && Math.min(1, puRoom*puSent()/PU.goal), pc = Math.round(got*20)*5 + '%';
+  $('puNote').textContent = say ?? (htSet.wear ? 'On headphones the pulses arrive in full, so soft ones are enough.'
+    : !puRoom ? 'Over loudspeakers, echoes fill the gaps between the pulses, so the app sends them stronger. To see whether that is enough, hold the microphone where your head is and press the button.'
+    : got > 0.9 ? 'At the microphone the pulses are as strong as on headphones.' : got > 0.5 ? `At the microphone the pulses are ${pc} as strong as on headphones. Closer to the speakers they get stronger.` : `Echoes swallow most of the pulses: ${pc} of the strength on headphones is left at the microphone. Go closer to the speakers or use headphones.`);
+}
+$('puWear').onchange = () => { htSet.wear = $('puWear').checked; htSave(); ht?.brain.recheck(); puRender(); };
+$('puCheck').onclick = async () => { // nine times a second of pulses and a second of room, so that a restless room does little harm; compares how far the loudness swings with how far it was sent swinging
+  let mic; try { mic = await htMic(); } catch (e) { return puRender(htWhy(e)); }
+  if (previewing) $('preview').click(); await ensureCtx(); stopSound(true); await new Promise(r => setTimeout(r, 100)); $('puCheck').disabled = $('start').disabled = $('preview').disabled = true; puRender('Comparing the pulses with your room. Keep the microphone still for 20 seconds.');
+  const TURNS = 9, sr = ctx.sampleRate, w = 2*Math.PI*PU.rate, src = ctx.createMediaStreamSource(mic), tap = ctx.createScriptProcessor(2048, 1, 1), step = [], t0 = ctx.currentTime + 1.2, g = master.gain; // step: one entry per pulse, starting a second before t0
+  puAll = true; buildSound('pulse', master); puAll = false; g.cancelScheduledValues(0); g.setValueAtTime(0, ctx.currentTime); for (let i = 0; i < TURNS; i++) { g.setTargetAtTime(volGain(), t0 + 2*i, 0.03); g.setTargetAtTime(0, t0 + 2*i + 1, 0.03); }
+  puCut('lowpass', 900, puCut('highpass', 450, src)).connect(tap); tap.connect(ctx.destination); // the part of the pulses that stands out best from the rumble of a room
+  await new Promise(done => { tap.onaudioprocess = e => { const x = e.inputBuffer.getChannelData(0), at = e.playbackTime - t0; if (at > 2*TURNS + 0.95) { tap.onaudioprocess = null; return done(); }
+    for (let i = 0; i < x.length; i++) { const t = at + i/sr, j = Math.floor((t+1)*PU.rate); if (j < 0) continue; const c = step[j] ??= [0, 0, 0, 0], p = x[i]*x[i]; c[0] += p; c[1] += p*Math.cos(w*t); c[2] += p*Math.sin(w*t); c[3]++; } }; });
+  mic.getTracks().forEach(t => t.stop()); src.disconnect(); tap.disconnect(); stopSound(true); $('puCheck').disabled = $('start').disabled = $('preview').disabled = false;
+  const mid = (a, q = 0.5) => [...a].sort((x, y) => x-y)[Math.floor(q*(a.length-1) + 0.5)], ten = a => { const v = [0, 0, 0, 0]; for (let j = a+5; j < a+15; j++) step[j]?.forEach((x, k) => v[k] += x); return v.map(x => x/(v[3] || 1)); }; // the first five pulses of each second are left out, because the sound builds up and dies away
+  const turns = late => Array.from({ length: TURNS }, (_, i) => { const on = ten(32*i + 16 + late), room = (ten(32*i + late)[0] + ten(32*i + 32 + late)[0])/2; return { own: on[0] - room, room, swing: 4*(on[1]**2 + on[2]**2) - 0.014*on[0]**2 }; }); // 0.014: what steady noise shows by chance
+  const best = Array.from({ length: 16 }, (_, late) => turns(late)).reduce((a, b) => mid(b.map(x => x.own)) > mid(a.map(x => x.own)) ? b : a), own = mid(best.map(x => x.own)), room = mid(best.map(x => x.room)); // the sound comes back up to a second late, most of all over Bluetooth
+  const swings = best.map(x => Math.sqrt(Math.max(0, x.swing))/own), share = mid(swings)/PU.seen, spread = a => (mid(a, 0.75) - mid(a, 0.25))/mid(a)/Math.sqrt(TURNS), unsure = Math.hypot(spread(best.map(x => x.own)), spread(swings)); window.puLast = { own, room, share, unsure };
+  if (!(room > 0)) return puRender('The microphone is silent. Is it muted, or is another one selected in the browser?');
+  if (own < room || share < 0.12) return puRender('The microphone hardly hears the pulses over your room. Turn the volume up a little, or wait until it is quieter, and try again.'); // even across a large bare room the echoes leave more than a tenth
+  if (!(unsure < 0.2)) return puRender('Something else in your room keeps getting louder and quieter. Please try again in a calmer moment.');
+  puRoom = Math.min(1, share); localStorage.setItem(PUKEY, puRoom.toFixed(2)); puRender();
+};
+
+// ---------------- setup UI & prefs ----------------
+for (const [k, c] of Object.entries(CONDS)) {
+  $('manualCond').add(new Option(c.name, k));
+  const l = document.createElement('label'); l.innerHTML = `<input type="checkbox" value="${k}"> ${c.name}`; $('condChecks').appendChild(l);
+}
+function savePrefs() {
+  localStorage.setItem(PREF, JSON.stringify({ exp: chosenExp(), mode: mode(), manual: $('manualCond').value, focusMin: $('focusMin').value,
+    breakMin: $('breakMin').value, vol: $('vol').value, light: $('light').value, lightBri: $('lightBri').value, unit: $('unit').value,
+    mainMeasure: $('mainMeasure').value, qA: $('qA').value === 'own' ? 'pink' : $('qA').value, qB: $('qB').value, qLen: $('qLen').value, mtLen: $('mtLen').value, mtWho: $('mtWho').value, prePvt: $('prePvt').checked, postPvt: $('postPvt').checked, pvtLen: $('pvtLen').value }));
+}
+(function loadPrefs() {
+  let p = {}; try { p = JSON.parse(localStorage.getItem(PREF)) || {}; } catch {}
+  const exp = p.exp || DEFAULT_EXP;
+  document.querySelectorAll('#condChecks input').forEach(i => i.checked = exp.includes(i.value));
+  if (p.mode) document.querySelector(`input[name=mode][value=${p.mode}]`).checked = true;
+  for (const k of ['focusMin','breakMin','vol','light','lightBri','unit','pvtLen','mainMeasure','qA','qB','qLen','mtLen','mtWho']) if (p[k] != null) $(k).value = p[k];
+  if (p.manual) $('manualCond').value = p.manual;
+  if (p.prePvt != null) $('prePvt').checked = p.prePvt; if (p.postPvt != null) $('postPvt').checked = p.postPvt;
+})();
+document.querySelectorAll('#setup input, #setup select').forEach(el => el.addEventListener('change', savePrefs));
+const syncMode = () => { $('expBox').style.display = mode() === 'experiment' ? '' : 'none'; $('manualCond').disabled = mode() !== 'manual'; puRender(); };
+document.querySelectorAll('input[name=mode], #condChecks input, #manualCond').forEach(r => r.addEventListener('change', syncMode)); syncMode();
+
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('section.tab').forEach(s => s.classList.toggle('on', s.id === 'tab-' + b.dataset.tab));
+  if (b.dataset.tab === 'results') renderResults();
+  if (b.dataset.tab === 'hide') htRender(); if (b.dataset.tab === 'session') puRender();
+  if (b.dataset.tab === 'quick') { $('qVol').value = $('vol').value; qRender(); }
+});
+$('mainMeasure').addEventListener('change', () => { savePrefs(); renderResults(); });
+if (ONLY) {
+  htSet.wear = false; htSet.sound = 'steady'; document.querySelector('[data-tab=hide]').click(); const web = /^http/.test(location.protocol);
+  if (/iPhone|iPad|iPod|Android|Mobile/i.test(navigator.userAgent) || (/^Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1)) { // iPads call themselves Macs
+    for (const e of [$('mtHow'), $('mtStart').closest('.row'), $('mtSmall')]) e.style.display = 'none'; $('mtPhone').style.display = ''; if (web) $('mtSame').textContent = 'the same link'; if (web && navigator.share) { $('mtSend').style.display = ''; $('mtSend').onclick = () => navigator.share({ title: document.title, url: location.href }).catch(() => {}); }
+  }
+}
+renderResults(); qRender(); htRender(); mtRender();
+</script>
+</body>
+</html>
